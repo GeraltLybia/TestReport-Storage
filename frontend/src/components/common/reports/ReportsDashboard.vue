@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
+import DateField from '../layout/DateField.vue'
+import InputText from 'primevue/inputtext'
+import Select from 'primevue/select'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -117,9 +121,7 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
       <div class="dashboard-copy">
         <span class="dashboard-eyebrow">Auto QA Observatory</span>
         <h1>Качество и стабильность</h1>
-        <p>
-          Метрики по <code>history.jsonl</code>: история тестов, нестабильность, сигнатуры падений и теги
-        </p>
+        <p>Метрики по <code>history.jsonl</code>: история тестов, нестабильность, сигнатуры падений и теги</p>
       </div>
       <p v-if="lastRunLabel" class="dashboard-last-run">
         <span class="legend-dot legend-dot--passed"></span>
@@ -129,53 +131,55 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
 
     <section class="dashboard-filters" aria-label="Фильтры">
       <div class="filters-grid">
-        <label class="filter-field">
-          <span>Suite</span>
-          <span class="select-wrap">
-            <select v-model="activeSuite">
-              <option value="all">Все suite</option>
-              <option v-for="suite in filterOptions.suites" :key="suite" :value="suite">{{ suite }}</option>
-            </select>
-          </span>
-        </label>
+        <div class="filter-field">
+          <label for="activeSuite">Suite</label>
+          <Select
+            v-model="activeSuite"
+            input-id="activeSuite"
+            :options="['all', ...filterOptions.suites]"
+            :option-label="(value) => (value === 'all' ? 'Все suite' : value)"
+            :filter="filterOptions.suites.length > 6"
+            filter-placeholder="Поиск"
+          />
+        </div>
 
-        <label class="filter-field">
-          <span>Environment</span>
-          <span class="select-wrap">
-            <select v-model="activeEnvironment">
-              <option value="all">Все environment</option>
-              <option v-for="environment in filterOptions.environments" :key="environment" :value="environment">
-                {{ environment }}
-              </option>
-            </select>
-          </span>
-        </label>
+        <div class="filter-field">
+          <label for="activeEnvironment">Environment</label>
+          <Select
+            v-model="activeEnvironment"
+            input-id="activeEnvironment"
+            :options="['all', ...filterOptions.environments]"
+            :option-label="(value) => (value === 'all' ? 'Все environment' : value)"
+            :filter="filterOptions.environments.length > 6"
+            filter-placeholder="Поиск"
+          />
+        </div>
 
-        <label class="filter-field">
-          <span>Сигнатура сбоя</span>
-          <span class="select-wrap">
-            <select v-model="activeSignature">
-              <option value="all">Все сигнатуры</option>
-              <option v-for="item in failureSignatures" :key="item.signature" :value="item.signature">
-                {{ item.signature }}
-              </option>
-            </select>
-          </span>
-        </label>
+        <div class="filter-field">
+          <label for="activeSignature">Сигнатура сбоя</label>
+          <Select
+            v-model="activeSignature"
+            input-id="activeSignature"
+            :options="['all', ...failureSignatures.map((item) => item.signature)]"
+            :option-label="(value) => (value === 'all' ? 'Все сигнатуры' : value)"
+            :filter="failureSignatures.length > 6"
+            filter-placeholder="Поиск"
+          />
+        </div>
 
         <div class="filter-field">
           <span id="period-label">Период</span>
           <div class="date-range" role="group" aria-labelledby="period-label">
-            <input v-model="activeDateFrom" :max="dateFromMax" type="date" aria-label="С даты" />
+            <DateField v-model="activeDateFrom" :max="dateFromMax" label="С даты" />
             <span aria-hidden="true">→</span>
-            <input v-model="activeDateTo" :min="dateToMin" type="date" aria-label="По дату" />
+            <DateField v-model="activeDateTo" :min="dateToMin" label="По дату" />
           </div>
         </div>
       </div>
 
       <div class="tag-filter">
         <span class="tag-filter-label">Теги</span>
-        <input
+        <InputText
           v-if="filterOptions.tags.length > TAGS_COLLAPSED_LIMIT"
           v-model="tagQuery"
           type="search"
@@ -183,7 +187,8 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
           :placeholder="`Найти среди ${filterOptions.tags.length} тегов`"
           aria-label="Поиск по тегам"
         />
-        <button
+        <PButton
+          unstyled
           type="button"
           class="chip"
           :class="{ 'chip--active': activeTags.length === 0 }"
@@ -191,10 +196,11 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
           @click="activeTags = []"
         >
           Все теги
-        </button>
-        <button
+        </PButton>
+        <PButton
           v-for="tag in visibleTags"
           :key="tag"
+          unstyled
           type="button"
           class="chip"
           :class="{ 'chip--active': activeTags.includes(tag) }"
@@ -202,17 +208,23 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
           @click="toggleTag(tag)"
         >
           {{ tag }}
-        </button>
+        </PButton>
         <span v-if="tagQuery && !visibleTags.length" class="muted">Ничего не найдено</span>
-        <button v-if="hiddenTagsCount" type="button" class="chip chip--more" @click="tagsExpanded = true">
+        <PButton v-if="hiddenTagsCount" unstyled type="button" class="chip chip--more" @click="tagsExpanded = true">
           Ещё {{ hiddenTagsCount }}
-        </button>
-        <button v-else-if="tagsExpanded && !tagQuery" type="button" class="chip chip--more" @click="tagsExpanded = false">
+        </PButton>
+        <PButton
+          v-else-if="tagsExpanded && !tagQuery"
+          unstyled
+          type="button"
+          class="chip chip--more"
+          @click="tagsExpanded = false"
+        >
           Свернуть
-        </button>
-        <button v-if="hasActiveFilters" type="button" class="filter-reset" @click="resetFilters()">
+        </PButton>
+        <PButton v-if="hasActiveFilters" type="button" class="filter-reset" @click="resetFilters()">
           Сбросить фильтры
-        </button>
+        </PButton>
       </div>
     </section>
 
@@ -220,7 +232,7 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
 
     <div v-else-if="dashboardError" class="dashboard-state dashboard-state--error" role="alert">
       <p>{{ dashboardError }}</p>
-      <button type="button" class="filter-reset" @click="retryDashboard()">Повторить</button>
+      <PButton type="button" class="filter-reset" @click="retryDashboard()">Повторить</PButton>
     </div>
 
     <div v-else-if="!filteredRunCount" class="dashboard-state">
@@ -252,11 +264,11 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
           <strong class="kpi-value">{{ stabilitySummary.uniqueTests }}</strong>
           <span class="kpi-note">историй тест-кейсов</span>
         </article>
-        <button type="button" class="kpi kpi--button" @click="setActiveStabilityBucket('flaky')">
+        <PButton unstyled type="button" class="kpi kpi--button" @click="setActiveStabilityBucket('flaky')">
           <span class="kpi-label">Нестабильные тесты</span>
           <strong class="kpi-value tone-broken">{{ stabilitySummary.flaky }}</strong>
           <span class="kpi-note">{{ flakyShare }}% от всех тестов</span>
-        </button>
+        </PButton>
         <article class="kpi">
           <span class="kpi-label">P95 длительность</span>
           <strong class="kpi-value">{{ formatDuration(p95Duration) }}</strong>

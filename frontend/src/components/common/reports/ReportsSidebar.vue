@@ -1,9 +1,19 @@
 <script setup lang="ts">
+import StatusFilter from '../layout/StatusFilter.vue'
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
 import { computed, ref } from 'vue'
 
 import ReportListItem from './ReportListItem.vue'
-import { formatDate, getPassRate, getReportTitle, getReportTone, getRingStyle, getRingTitle } from '../../../utils/reports'
-import type { HistoryInfo, Report } from '../../../types/reports'
+import {
+  formatDate,
+  getPassRate,
+  getReportTitle,
+  getReportTone,
+  getRingStyle,
+  getRingTitle,
+} from '../../../utils/reports'
+import type { HistoryInfo, Report, RunStatusFilter } from '../../../types/reports'
 
 const props = defineProps<{
   collapsed: boolean
@@ -22,19 +32,11 @@ const emit = defineEmits<{
   uploadHistory: [event: Event]
 }>()
 
-type StatusFilter = 'all' | 'failed' | 'broken' | 'passed'
-const STATUS_FILTERS: { key: StatusFilter; label: string }[] = [
-  { key: 'all', label: 'Все' },
-  { key: 'failed', label: 'Failed' },
-  { key: 'broken', label: 'Broken' },
-  { key: 'passed', label: 'Passed' },
-]
-
 const query = ref('')
-const statusFilter = ref<StatusFilter>('all')
+const statusFilter = ref<RunStatusFilter>('all')
 
 const counts = computed(() => {
-  const result: Record<StatusFilter, number> = { all: props.reports.length, failed: 0, broken: 0, passed: 0 }
+  const result: Record<RunStatusFilter, number> = { all: props.reports.length, failed: 0, broken: 0, passed: 0 }
   for (const report of props.reports) {
     const tone = getReportTone(report)
     if (tone === 'failed' || tone === 'broken' || tone === 'passed') result[tone] += 1
@@ -55,12 +57,19 @@ const filteredReports = computed(() => {
 <template>
   <section class="sidebar" :class="{ 'sidebar--collapsed': collapsed }" aria-label="Список отчётов">
     <template v-if="collapsed">
-      <button type="button" class="icon-button" aria-label="Развернуть список отчётов" @click="emit('expand')">
+      <PButton
+        unstyled
+        type="button"
+        class="icon-button"
+        aria-label="Развернуть список отчётов"
+        @click="emit('expand')"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 6 6 6-6 6M6 6l6 6-6 6" /></svg>
-      </button>
+      </PButton>
       <ul class="report-rail">
         <li v-for="report in reports" :key="report.id">
-          <button
+          <PButton
+            unstyled
             type="button"
             class="report-rail-item"
             :class="{ 'report-rail-item--active': report.id === selectedReportId }"
@@ -71,7 +80,7 @@ const filteredReports = computed(() => {
             <span class="report-ring" :style="getRingStyle(report)">
               <span v-if="report.stats">{{ getPassRate(report) }}%</span>
             </span>
-          </button>
+          </PButton>
         </li>
       </ul>
     </template>
@@ -80,10 +89,14 @@ const filteredReports = computed(() => {
       <div class="sidebar-toolbar">
         <label class="sidebar-search">
           <span class="visually-hidden">Поиск отчётов</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-          <input v-model="query" type="search" placeholder="Поиск: имя, автор, ID" />
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <InputText v-model="query" type="search" placeholder="Поиск: имя, автор, ID" />
         </label>
-        <button
+        <PButton
+          unstyled
           type="button"
           class="icon-button"
           :class="{ 'icon-button--spin': loading }"
@@ -92,8 +105,9 @@ const filteredReports = computed(() => {
           @click="emit('refresh')"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
-        </button>
-        <button
+        </PButton>
+        <PButton
+          unstyled
           type="button"
           class="icon-button"
           aria-label="Свернуть список отчётов"
@@ -101,20 +115,10 @@ const filteredReports = computed(() => {
           @click="emit('collapse')"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 6-6 6 6 6M18 6l-6 6 6 6" /></svg>
-        </button>
+        </PButton>
       </div>
 
-      <div class="segmented" role="group" aria-label="Фильтр по статусу">
-        <button
-          v-for="item in STATUS_FILTERS"
-          :key="item.key"
-          type="button"
-          :aria-pressed="statusFilter === item.key"
-          @click="statusFilter = item.key"
-        >
-          {{ item.label }}<span v-if="counts[item.key]" class="segmented-count">{{ counts[item.key] }}</span>
-        </button>
-      </div>
+      <StatusFilter v-model="statusFilter" :counts="counts" />
 
       <div v-if="!reports.length && !loading" class="sidebar-empty">
         <p>Пока нет ни одного отчёта.</p>
@@ -142,7 +146,7 @@ const filteredReports = computed(() => {
           </span>
         </div>
         <div class="history-box-actions">
-          <button type="button" class="link-button" @click="emit('downloadHistory')">Скачать</button>
+          <PButton unstyled type="button" class="link-button" @click="emit('downloadHistory')">Скачать</PButton>
           <label class="link-button">
             Загрузить
             <input type="file" accept=".json,.jsonl" @change="emit('uploadHistory', $event)" />

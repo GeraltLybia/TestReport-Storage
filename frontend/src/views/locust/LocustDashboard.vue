@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
+import DateField from '../../components/common/layout/DateField.vue'
+import SelectButton from 'primevue/selectbutton'
+import Select from 'primevue/select'
 import { computed, ref, watch } from 'vue'
 import DataTable from 'primevue/datatable'
 import Column from 'primevue/column'
@@ -86,6 +90,18 @@ const comparison = computed(() => {
     comparisonRow('P99, мс', a.p99, b.p99, 'latency'),
   ]
 })
+const runOptions = computed(() =>
+  runs.value.map((r) => ({
+    id: r.id,
+    label: formatDate(r.start_time) + ' · ' + r.name + ' · ' + r.id.slice(-8),
+  })),
+)
+const endpointOptions = computed(() =>
+  endpoints.value.map((value) => ({
+    value,
+    label: value.method + ' ' + value.name,
+  })),
+)
 const metrics = computed(() => {
   if (!data.value) return []
   const { total, failed_runs, peak_rps, peak_users } = data.value
@@ -106,7 +122,9 @@ const options = computed(() =>
     { label: 'P99, мс', value: (r: LocustRun) => r.p99 },
     { label: 'Ошибки, %', value: (r: LocustRun) => r.rate },
     { label: 'Пик пользователей', value: (r: LocustRun) => r.peak_users },
-  ].slice(0, endpoint.value ? 4 : 5),
+  ]
+    .slice(0, endpoint.value ? 4 : 5)
+    .map((option, index) => ({ ...option, index })),
 )
 const chart = computed(() => {
   const series = options.value[metric.value]!
@@ -134,53 +152,72 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
           <p>История прогонов стенда · выбрано {{ runs.length }} из {{ data?.indexed ?? 0 }}</p>
         </div>
         <div class="actions">
-          <button class="filter-reset" :disabled="loading" @click="revision++">Обновить</button
+          <PButton severity="secondary" class="filter-reset" :disabled="loading" @click="revision++">Обновить</PButton
           ><RouterLink to="/locust/reports">Отчёты ↗</RouterLink>
         </div>
       </header>
       <section v-if="data?.indexed" class="dashboard-filters">
         <div class="filters-grid">
-          <label class="filter-field"
-            >Хост<span class="select-wrap"
-              ><select v-model="host">
-                <option value="">Все хосты</option>
-                <option v-for="h in data.hosts" :key="h">{{ h }}</option>
-              </select></span
-            ></label
-          >
-          <label class="filter-field"
-            >Класс<span class="select-wrap"
-              ><select v-model="userClass">
-                <option value="">Все классы</option>
-                <option v-for="name in data.classes" :key="name">{{ name }}</option>
-              </select></span
-            ></label
-          >
-          <label class="filter-field"
-            >Задача<span class="select-wrap"
-              ><select v-model="task">
-                <option value="">Все задачи</option>
-                <option v-for="name in data.tasks" :key="name">{{ name }}</option>
-              </select></span
-            ></label
-          >
-          <label class="filter-field endpoint"
-            >Эндпоинт<span class="select-wrap"
-              ><select v-model="endpoint" :title="endpoint ? endpoint.method + ' ' + endpoint.name : 'Все эндпоинты'">
-                <option :value="null">Все эндпоинты</option>
-                <option v-for="(item, i) in endpoints" :key="i" :value="item">{{ item.method }} {{ item.name }}</option>
-              </select></span
-            ></label
-          >
-          <label class="filter-field"
-            >Начало периода<input v-model="from" class="date-range" type="date" :max="to"
-          /></label>
-          <label class="filter-field"
-            >Конец периода<input v-model="to" class="date-range" type="date" :min="from"
-          /></label>
-          <button v-if="host || userClass || task || endpoint || from || to" class="filter-reset" @click="reset">
+          <div class="filter-field">
+            <label for="locust-host">Хост</label>
+            <Select
+              v-model="host"
+              input-id="locust-host"
+              :options="['', ...data.hosts]"
+              placeholder="Все хосты"
+              :filter="data.hosts.length > 6"
+              filter-placeholder="Поиск"
+              :option-label="(value) => value || 'Все хосты'"
+            />
+          </div>
+          <div class="filter-field">
+            <label for="locust-userClass">Класс</label>
+            <Select
+              v-model="userClass"
+              input-id="locust-userClass"
+              :options="['', ...data.classes]"
+              placeholder="Все классы"
+              :filter="data.classes.length > 6"
+              filter-placeholder="Поиск"
+              :option-label="(value) => value || 'Все классы'"
+            />
+          </div>
+          <div class="filter-field">
+            <label for="locust-task">Задача</label>
+            <Select
+              v-model="task"
+              input-id="locust-task"
+              :options="['', ...data.tasks]"
+              placeholder="Все задачи"
+              :filter="data.tasks.length > 6"
+              filter-placeholder="Поиск"
+              :option-label="(value) => value || 'Все задачи'"
+            />
+          </div>
+          <div class="filter-field">
+            <label for="locust-endpoint">Эндпоинт</label>
+            <Select
+              v-model="endpoint"
+              input-id="locust-endpoint"
+              :options="[{ label: 'Все эндпоинты', value: null }, ...endpointOptions]"
+              option-label="label"
+              option-value="value"
+              placeholder="Все эндпоинты"
+              :filter="endpointOptions.length > 6"
+              filter-placeholder="Поиск"
+            />
+          </div>
+          <div class="filter-field">
+            <label for="locust-from">Начало периода</label>
+            <DateField v-model="from" input-id="locust-from" label="Начало периода" :max="to" />
+          </div>
+          <div class="filter-field">
+            <label for="locust-to">Конец периода</label>
+            <DateField v-model="to" input-id="locust-to" label="Конец периода" :min="from" />
+          </div>
+          <PButton v-if="host || userClass || task || endpoint || from || to" class="filter-reset" @click="reset">
             Сбросить фильтры
-          </button>
+          </PButton>
         </div>
         <span v-if="task || userClass" class="kpi-note"
           >Класс и задача отбирают целые прогоны. В HTML нет связи между задачей и запросом. Для метрик одной операции
@@ -207,16 +244,15 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
         <section class="panel">
           <header class="panel-header">
             <h2 class="panel-title">Динамика по прогонам</h2>
-            <div class="switch" role="group" aria-label="Показатель графика">
-              <button
-                v-for="(option, i) in options"
-                :key="option.label"
-                :aria-pressed="metric === i"
-                @click="metric = i"
-              >
-                {{ option.label }}
-              </button>
-            </div>
+            <SelectButton
+              v-model="metric"
+              :options="options"
+              option-label="label"
+              option-value="index"
+              :allow-empty="false"
+              size="small"
+              aria-label="Показатель графика"
+            />
           </header>
           <strong v-if="endpoint" class="target">{{ endpoint.method }} {{ endpoint.name }}</strong>
           <div class="chart">
@@ -260,48 +296,44 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                 <label :for="'run-' + side">{{
                   side === 'A' ? 'A · Базовый прогон' : 'B · Сравниваемый прогон'
                 }}</label>
-                <span class="select-wrap">
-                  <select :id="'run-' + side" v-model="pair[side]">
-                    <option
-                      v-for="r in runs"
-                      :key="r.id"
-                      :value="r.id"
-                      :disabled="r.id === pair[side === 'A' ? 'B' : 'A']"
-                    >
-                      {{ formatDate(r.start_time) }} · {{ r.name }} · {{ r.id.slice(-8) }}
-                    </option>
-                  </select>
-                </span>
+                <Select
+                  v-model="pair[side]"
+                  :input-id="'run-' + side"
+                  :options="runOptions"
+                  option-label="label"
+                  option-value="id"
+                  :option-disabled="(option) => option.id === pair[side === 'A' ? 'B' : 'A']"
+                  :filter="runs.length > 6"
+                  filter-placeholder="Поиск по дате или имени"
+                />
                 <span class="context">
                   {{ run.host || 'Хост неизвестен' }} · {{ scenarioLabel(run) }} ·
                   <RouterLink v-if="run.has_html" :to="reportPath(run)">Отчёт ↗</RouterLink>
                   <span v-else>HTML удалён</span>
                 </span>
               </div>
-              <button class="filter-reset" @click="swapRuns">⇄ Поменять местами</button>
+              <PButton severity="secondary" class="filter-reset" @click="swapRuns">⇄ Поменять местами</PButton>
             </div>
-            <div class="scroll" aria-live="polite">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Метрика</th>
-                    <th>A</th>
-                    <th>B</th>
-                    <th>Разница (B − A)</th>
-                    <th>Изменение от A, %</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="row in comparison" :key="row.label">
-                    <td>{{ row.label }}</td>
-                    <td>{{ row.a }}</td>
-                    <td>{{ row.b }}</td>
-                    <td :class="row.color">{{ row.change }}</td>
-                    <td :class="row.color">{{ row.relative }}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              :value="comparison"
+              class="metrics-table"
+              aria-live="polite"
+              :table-props="{ 'aria-label': 'Сравнение прогонов' }"
+            >
+              <Column field="label" header="Метрика" />
+              <Column field="a" header="A" />
+              <Column field="b" header="B" />
+              <Column field="change" header="Разница (B − A)">
+                <template #body="{ data: row }"
+                  ><span :class="row.color">{{ row.change }}</span></template
+                >
+              </Column>
+              <Column field="relative" header="Изменение от A, %">
+                <template #body="{ data: row }"
+                  ><span :class="row.color">{{ row.relative }}</span></template
+                >
+              </Column>
+            </DataTable>
             <span class="kpi-note"
               >Изменение в процентах считается относительно A. Если A равно нулю или данных нет, показан прочерк.</span
             >
@@ -312,7 +344,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
           <DataTable
             v-model:sort-order="p95Order"
             :value="data.operations"
-            class="operations"
+            class="operations metrics-table"
             sort-field="p95"
             :null-sort-order="p95Order"
             scrollable
@@ -321,14 +353,15 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
           >
             <Column header="Операция">
               <template #body="{ data: g }">
-                <button
+                <PButton
+                  unstyled
                   type="button"
                   class="operation"
                   title="Показать динамику эндпоинта"
                   @click="endpoint = { method: g.method, name: g.name }"
                 >
                   {{ g.method }} {{ g.name }}
-                </button>
+                </PButton>
                 <small>{{ g.host || 'Не указан' }} · {{ scenarioLabel(g) }}</small>
               </template>
             </Column>
@@ -363,61 +396,65 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
         </section>
         <section v-if="data.issues.length" class="panel">
           <h2 class="panel-title">{{ endpoint ? 'Ошибки эндпоинта' : 'Ошибки и исключения по частоте' }}</h2>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Причина</th>
-                  <th>Прогоны</th>
-                  <th>Повторения</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="p in data.issues" :key="p.message">
-                  <td class="message">{{ p.message }}</td>
-                  <td>{{ p.runs }} / {{ runs.length }}</td>
-                  <td>{{ fmt(p.count) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            :value="data.issues"
+            class="metrics-table"
+            scrollable
+            scroll-height="26rem"
+            :table-props="{ 'aria-label': 'Ошибки' }"
+          >
+            <Column field="message" header="Причина" />
+            <Column field="runs" header="Прогоны" sortable>
+              <template #body="{ data: issue }">{{ issue.runs }} / {{ runs.length }}</template>
+            </Column>
+            <Column field="count" header="Повторения" sortable>
+              <template #body="{ data: issue }">{{ fmt(issue.count) }}</template>
+            </Column>
+          </DataTable>
         </section>
         <section class="panel">
           <h2 class="panel-title">Прогоны</h2>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Начало</th>
-                  <th>Хост</th>
-                  <th>Длительность</th>
-                  <th>Запросы</th>
-                  <th>Ошибки</th>
-                  <th>Средний RPS</th>
-                  <th>P95, мс</th>
-                  <th>P99, мс</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in runs" :key="r.id">
-                  <td>
-                    <RouterLink v-if="r.has_html" :to="reportPath(r)" :title="r.name"
-                      >{{ formatDate(r.start_time) }} ↗</RouterLink
-                    ><template v-else>{{ formatDate(r.start_time) }}<small>HTML удалён</small></template>
-                  </td>
-                  <td>
-                    {{ r.host || 'Не указан' }}<small>{{ scenarioLabel(r) }}</small>
-                  </td>
-                  <td>{{ formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time)) }}</td>
-                  <td>{{ fmt(r.num_requests) }}</td>
-                  <td>{{ percent(r.rate) }}</td>
-                  <td>{{ fmt(r.total_rps) }}</td>
-                  <td>{{ fmt(r.p95) }}</td>
-                  <td>{{ fmt(r.p99) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            :value="runs"
+            class="metrics-table"
+            scrollable
+            scroll-height="26rem"
+            :table-props="{ 'aria-label': 'Прогоны' }"
+          >
+            <Column field="start_time" header="Начало" sortable>
+              <template #body="{ data: r }">
+                <RouterLink v-if="r.has_html" :to="reportPath(r)" :title="r.name"
+                  >{{ formatDate(r.start_time) }} ↗</RouterLink
+                >
+                <template v-else>{{ formatDate(r.start_time) }}<small>HTML удалён</small></template>
+              </template>
+            </Column>
+            <Column field="host" header="Хост" body-class="host-cell">
+              <template #body="{ data: r }"
+                >{{ r.host || 'Не указан' }}<small>{{ scenarioLabel(r) }}</small></template
+              >
+            </Column>
+            <Column header="Длительность">
+              <template #body="{ data: r }">{{
+                formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time))
+              }}</template>
+            </Column>
+            <Column field="num_requests" header="Запросы" sortable>
+              <template #body="{ data: r }">{{ fmt(r.num_requests) }}</template>
+            </Column>
+            <Column field="rate" header="Ошибки" sortable>
+              <template #body="{ data: r }">{{ percent(r.rate) }}</template>
+            </Column>
+            <Column field="total_rps" header="Средний RPS" sortable>
+              <template #body="{ data: r }">{{ fmt(r.total_rps) }}</template>
+            </Column>
+            <Column field="p95" header="P95, мс" sortable>
+              <template #body="{ data: r }">{{ fmt(r.p95) }}</template>
+            </Column>
+            <Column field="p99" header="P99, мс" sortable>
+              <template #body="{ data: r }">{{ fmt(r.p99) }}</template>
+            </Column>
+          </DataTable>
         </section>
       </template>
     </div>
@@ -447,7 +484,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
   color: var(--accent-strong);
   font: 0.92rem var(--font-mono);
 }
-.operations {
+.metrics-table {
   --p-datatable-border-color: var(--border);
   --p-datatable-header-cell-background: var(--surface-2);
   --p-datatable-header-cell-color: var(--text-2);
@@ -463,18 +500,18 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
   font-size: 0.84rem;
   white-space: nowrap;
 }
-.operations :deep(th:not(:first-child) .p-datatable-column-header-content) {
+.metrics-table :deep(th:not(:first-child) .p-datatable-column-header-content) {
   justify-content: flex-end;
 }
-.operations :deep(td:not(:first-child)) {
+.metrics-table :deep(td:not(:first-child)) {
   text-align: right;
 }
-.operations :deep(td:first-child) {
+.metrics-table :deep(td:first-child) {
   white-space: normal;
   overflow-wrap: anywhere;
   min-width: 16rem;
 }
-.operations :deep(.p95-cell) {
+.metrics-table :deep(.p95-cell) {
   font-weight: 600;
   background: var(--row-selected);
 }
@@ -493,8 +530,8 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
   .filters-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .endpoint {
-    grid-column: span 2;
+  .filters-grid .filter-reset {
+    grid-column: 1 / -1;
   }
 }
 
@@ -506,31 +543,18 @@ a {
 a:hover {
   text-decoration: underline;
 }
-.actions,
-.switch {
+.actions {
   display: flex;
+  gap: 0.5rem;
   align-items: center;
-  gap: 0.45rem;
-  flex-wrap: wrap;
   font-size: 0.85rem;
 }
-.switch button {
-  border: 0;
-  background: var(--surface-2);
-  color: var(--text-2);
-  border-radius: 8px;
-  font: inherit;
-  cursor: pointer;
-  padding: 0.48rem 0.7rem;
-}
-.switch button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  box-shadow: inset 0 0 0 1px var(--accent-border);
-}
-input.date-range {
-  padding: 0 0.7rem;
-  display: block;
+.p-selectbutton {
+  flex-wrap: wrap;
+  --p-togglebutton-background: var(--surface-2);
+  --p-togglebutton-color: var(--text-2);
+  --p-togglebutton-checked-color: var(--accent-strong);
+  --p-togglebutton-content-checked-background: var(--accent-soft);
 }
 .chart {
   display: flex;
@@ -578,33 +602,10 @@ input.date-range {
   color: var(--text);
   font-size: 0.87rem;
 }
-.scroll {
-  overflow: auto;
-  max-height: 26rem;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.84rem;
-  white-space: nowrap;
-}
-td,
-th {
-  text-align: right;
-  padding: 0.72rem 0.6rem;
-}
-th {
-  position: sticky;
-  top: 0;
-  background: var(--surface);
-  font-weight: 500;
-  color: var(--text-3);
-}
-td {
-  border-top: 1px solid var(--border);
-}
-td:first-child,
-th:first-child {
+.metrics-table :deep(td.host-cell) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 13rem;
   text-align: left;
 }
 small {
@@ -612,11 +613,6 @@ small {
   color: var(--text-3);
   margin-top: 0.25rem;
   font-size: 0.76rem;
-}
-.message {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  min-width: 14rem;
 }
 .worse {
   color: var(--danger);

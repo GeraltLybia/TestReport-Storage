@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ReportUpload from '../../components/common/layout/ReportUpload.vue'
@@ -99,7 +100,7 @@ watch(
 
     <div v-if="error" class="reports-view-error" role="alert">
       <p>{{ error }}</p>
-      <button type="button" class="text-button" @click="loadReports()">Повторить</button>
+      <PButton unstyled type="button" class="text-button" @click="loadReports()">Повторить</PButton>
     </div>
 
     <main class="reports-view-main" :class="{ 'reports-view-main--collapsed': sidebarCollapsed }">

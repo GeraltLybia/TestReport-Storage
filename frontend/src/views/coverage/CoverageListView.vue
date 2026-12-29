@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed, onMounted, ref } from 'vue'
 
 import { deleteCoverageMeasurement, fetchCoverageMeasurements } from '../../api/coverage'
@@ -72,14 +73,14 @@ onMounted(load)
     </header>
 
     <div class="cov-segmented" role="group" aria-label="Тип измерения">
-      <button type="button" :aria-pressed="kindFilter === 'all'" @click="kindFilter = 'all'">Все</button>
-      <button type="button" :aria-pressed="kindFilter === 'rest'" @click="kindFilter = 'rest'">REST</button>
-      <button type="button" :aria-pressed="kindFilter === 'graphql'" @click="kindFilter = 'graphql'">GraphQL</button>
+      <PButton unstyled type="button" :aria-pressed="kindFilter === 'all'" @click="kindFilter = 'all'">Все</PButton>
+      <PButton unstyled type="button" :aria-pressed="kindFilter === 'rest'" @click="kindFilter = 'rest'">REST</PButton>
+      <PButton unstyled type="button" :aria-pressed="kindFilter === 'graphql'" @click="kindFilter = 'graphql'">GraphQL</PButton>
     </div>
 
     <div v-if="error" class="cov-error" role="alert">
       <p>{{ error }}</p>
-      <button type="button" class="cov-link" @click="load()">Повторить</button>
+      <PButton unstyled type="button" class="cov-link" @click="load()">Повторить</PButton>
     </div>
 
     <section class="cov-card cov-table" aria-label="Измерения">
@@ -106,9 +107,9 @@ onMounted(load)
           <span class="cov-meter"><span :style="{ width: `${row.coverage}%` }"></span></span>
           <strong class="cov-mono">{{ row.coverage }}%</strong>
         </span>
-        <button type="button" class="icon-button icon-button--danger" :aria-label="`Удалить ${row.name}`" @click="remove(row)">
+        <PButton unstyled type="button" class="icon-button icon-button--danger" :aria-label="`Удалить ${row.name}`" @click="remove(row)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
-        </button>
+        </PButton>
       </div>
     </section>
   </div>

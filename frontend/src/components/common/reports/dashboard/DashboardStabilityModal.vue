@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
+import Dialog from 'primevue/dialog'
 
 import type { StabilityDetailItem } from './types'
 
@@ -14,39 +16,32 @@ const emit = defineEmits<{
   selectTest: [key: string]
   updateSearch: [value: string]
 }>()
-
-const searchInput = ref<HTMLInputElement | null>(null)
-
-function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    emit('close')
-  }
-}
-
-onMounted(() => {
-  document.addEventListener('keydown', handleKeydown)
-  void nextTick(() => searchInput.value?.focus())
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', handleKeydown)
-})
 </script>
 
 <template>
-  <div class="dashboard-modal-backdrop" @click.self="emit('close')">
-    <div class="dashboard-modal" role="dialog" aria-modal="true" :aria-label="title">
+  <Dialog
+    visible
+    modal
+    dismissable-mask
+    :draggable="false"
+    class="dashboard-modal"
+    :aria-label="title"
+    @update:visible="emit('close')"
+  >
+    <template #container>
       <div class="dashboard-modal-header">
         <div>
           <span class="panel-kicker">Стабильность</span>
           <h3>{{ title }}</h3>
         </div>
-        <button type="button" class="dashboard-modal-close" aria-label="Закрыть" @click="emit('close')">Закрыть</button>
+        <PButton type="button" class="dashboard-modal-close" aria-label="Закрыть" @click="emit('close')"
+          >Закрыть</PButton
+        >
       </div>
 
-      <input
-        ref="searchInput"
-        :value="search"
+      <InputText
+        autofocus
+        :model-value="search"
         type="search"
         class="dashboard-modal-search"
         placeholder="Найти тест по имени"
@@ -55,9 +50,10 @@ onBeforeUnmount(() => {
       />
 
       <div v-if="items.length" class="dashboard-modal-list">
-        <button
+        <PButton
           v-for="item in items"
           :key="item.key"
+          unstyled
           class="dashboard-modal-row"
           type="button"
           @click="emit('selectTest', item.key)"
@@ -69,9 +65,9 @@ onBeforeUnmount(() => {
             </div>
           </div>
           <strong>{{ item.incidents }}</strong>
-        </button>
+        </PButton>
       </div>
       <p v-else class="panel-empty">Для текущего набора фильтров список пуст.</p>
-    </div>
-  </div>
+    </template>
+  </Dialog>
 </template>

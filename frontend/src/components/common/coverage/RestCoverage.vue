@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
 import { computed, ref, watch } from 'vue'
 
 import type { RestCoverageResult, RestOperation } from '../../../types/coverage'
@@ -109,11 +111,11 @@ function codeClass(code: string, calls: number) {
     <section class="cov-card cov-ops" aria-label="Операции">
       <div class="cov-toolbar">
         <div class="cov-segmented" role="group" aria-label="Фильтр">
-          <button v-for="item in filters" :key="item.key" type="button" :aria-pressed="filter === item.key" @click="filter = item.key">
+          <PButton v-for="item in filters" :key="item.key" unstyled type="button" :aria-pressed="filter === item.key" @click="filter = item.key">
             {{ item.label }} <span class="cov-count">{{ item.count }}</span>
-          </button>
+          </PButton>
         </div>
-        <input v-model="query" type="search" class="cov-input" placeholder="Путь, тег или описание" aria-label="Поиск операций" />
+        <InputText v-model="query" type="search" class="cov-input" placeholder="Путь, тег или описание" aria-label="Поиск операций" />
       </div>
       <p v-if="!groups.length" class="cov-empty">Ничего не найдено.</p>
       <div v-for="group in groups" :key="group.tag" class="cov-group">
@@ -123,9 +125,10 @@ function codeClass(code: string, calls: number) {
           <span class="cov-meter cov-meter--small"><span :style="{ width: `${group.pct}%` }"></span></span>
           <span class="cov-mono">{{ group.pct }}%</span>
         </div>
-        <button
+        <PButton
           v-for="op in group.ops"
           :key="op.id"
+          unstyled
           type="button"
           class="cov-op"
           :class="{ 'is-active': op.id === selectedId, 'is-missing': !op.calls }"
@@ -148,7 +151,7 @@ function codeClass(code: string, calls: number) {
             >
           </span>
           <span class="cov-mono cov-calls">{{ op.calls || '—' }}</span>
-        </button>
+        </PButton>
       </div>
     </section>
 
@@ -184,14 +187,15 @@ function codeClass(code: string, calls: number) {
           </RouterLink>
         </li>
       </ul>
-      <button
+      <PButton
         v-if="selected.tests.length > TESTS_PREVIEW && !showAllTests"
+        unstyled
         type="button"
         class="cov-link"
         @click="showAllTests = true"
       >
         Показать все {{ selected.tests.length }}
-      </button>
+      </PButton>
     </aside>
   </div>
 

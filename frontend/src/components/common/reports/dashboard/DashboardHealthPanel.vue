@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed } from 'vue'
 
 import type { AggregateStats, StabilityBucketKey, StabilitySummary } from './types'
@@ -70,18 +71,18 @@ const ringStyle = computed(() => {
     </div>
 
     <div class="health-buckets">
-      <button type="button" class="health-bucket" @click="emit('openBucket', 'alwaysPassed')">
+      <PButton unstyled type="button" class="health-bucket" @click="emit('openBucket', 'alwaysPassed')">
         <span>Всегда проходят</span>
         <strong class="tone-passed">{{ stabilitySummary.alwaysPassed }}</strong>
-      </button>
-      <button type="button" class="health-bucket" @click="emit('openBucket', 'alwaysFailed')">
+      </PButton>
+      <PButton unstyled type="button" class="health-bucket" @click="emit('openBucket', 'alwaysFailed')">
         <span>Всегда падают</span>
         <strong class="tone-failed">{{ stabilitySummary.alwaysFailed }}</strong>
-      </button>
-      <button type="button" class="health-bucket" @click="emit('openBucket', 'incidents')">
+      </PButton>
+      <PButton unstyled type="button" class="health-bucket" @click="emit('openBucket', 'incidents')">
         <span>Инциденты</span>
         <strong class="tone-broken">{{ incidents }}</strong>
-      </button>
+      </PButton>
     </div>
   </article>
 </template>

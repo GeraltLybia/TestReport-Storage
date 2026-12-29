@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { pluralRu } from '../../../utils/reports'
@@ -66,10 +67,10 @@ onBeforeUnmount(pause)
         <span v-for="warning in event.result.warnings" :key="warning" class="bug-toast-warning">{{ warning }}</span>
         <span class="bug-toast-actions">
           <a :href="event.result.url" target="_blank" rel="noopener">Открыть в Jira ↗</a>
-          <button type="button" @click="copyKey">{{ copied ? 'Скопировано' : 'Скопировать ключ' }}</button>
+          <PButton unstyled type="button" @click="copyKey">{{ copied ? 'Скопировано' : 'Скопировать ключ' }}</PButton>
         </span>
       </div>
-      <button type="button" class="bug-toast-close" aria-label="Закрыть" @click="emit('close')">×</button>
+      <PButton unstyled type="button" class="bug-toast-close" aria-label="Закрыть" @click="emit('close')">×</PButton>
     </div>
   </Teleport>
 </template>

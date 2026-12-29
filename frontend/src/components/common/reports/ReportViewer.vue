@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed, ref, watch } from 'vue'
 
 import DashboardTestDetailsPanel from './dashboard/DashboardTestDetailsPanel.vue'
@@ -139,24 +140,24 @@ const menu = computed<ToolbarMenuItem[]>(() => {
         :reset-key="reportId"
       >
         <template v-if="incidentsCount" #actions>
-          <button type="button" class="bug-button" @click="openBug()">
+          <PButton unstyled type="button" class="bug-button" @click="openBug()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 6a4 4 0 0 1 8 0" />
               <rect x="6" y="6" width="12" height="14" rx="6" />
               <path d="M12 10v10M3 13h3M18 13h3M4 7l3 2M20 7l-3 2M4 20l3-2M20 20l-3-2" />
             </svg>
             Создать баг
-          </button>
+          </PButton>
         </template>
         <template #tabs>
           <div class="viewer-tabs" role="tablist" aria-label="Содержимое отчёта">
-            <button type="button" role="tab" :aria-selected="activeTab === 'allure'" @click="activeTab = 'allure'">
+            <PButton unstyled type="button" role="tab" :aria-selected="activeTab === 'allure'" @click="activeTab = 'allure'">
               Allure-отчёт
-            </button>
-            <button type="button" role="tab" :aria-selected="activeTab === 'results'" @click="activeTab = 'results'">
+            </PButton>
+            <PButton unstyled type="button" role="tab" :aria-selected="activeTab === 'results'" @click="activeTab = 'results'">
               Результаты
               <span v-if="incidentsCount" class="viewer-tab-badge">{{ incidentsCount }}</span>
-            </button>
+            </PButton>
           </div>
         </template>
       </EntityToolbar>

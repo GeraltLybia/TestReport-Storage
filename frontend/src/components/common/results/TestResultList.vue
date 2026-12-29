@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
 import { computed, ref, watch } from 'vue'
 
 import { describeChange, formatDate, formatShortDuration, pluralRu, splitTestName, statusTone } from '../../../utils/reports'
@@ -166,9 +168,10 @@ function openTest(testKey: string | null | undefined) {
     <div v-if="changes" class="results-changes" aria-label="Сравнение с предыдущими запусками">
       <span class="results-changes-title">По сравнению с прошлым запуском</span>
       <span v-if="!visibleChangeStats.length" class="results-changes-empty">без изменений</span>
-      <button
+      <PButton
         v-for="stat in visibleChangeStats"
         :key="stat.key"
+        unstyled
         type="button"
         class="change-stat"
         :class="[`change-stat--${stat.key}`, { 'is-active': changeFilter === stat.change }]"
@@ -178,33 +181,35 @@ function openTest(testKey: string | null | undefined) {
       >
         <strong>{{ stat.count }}</strong>
         {{ stat.label }}
-      </button>
+      </PButton>
     </div>
 
     <div class="results-toolbar">
       <div class="results-segmented" role="group" aria-label="Какие результаты показывать">
-        <button
+        <PButton
+          unstyled
           type="button"
           :aria-pressed="!changeFilter && statusFilter === 'incidents'"
           @click="setStatus('incidents')"
         >
           Падения<span v-if="incidentsCount !== undefined" class="results-count">{{ incidentsCount }}</span>
-        </button>
-        <button
+        </PButton>
+        <PButton
           v-if="changes"
+          unstyled
           type="button"
           :aria-pressed="!changeFilter && statusFilter === 'changes'"
           @click="setStatus('changes')"
         >
           Изменения<span class="results-count results-count--neutral">{{ changesCount }}</span>
-        </button>
-        <button type="button" :aria-pressed="!changeFilter && statusFilter === 'all'" @click="setStatus('all')">
+        </PButton>
+        <PButton unstyled type="button" :aria-pressed="!changeFilter && statusFilter === 'all'" @click="setStatus('all')">
           Все тесты
-        </button>
+        </PButton>
       </div>
       <label class="results-search">
         <span class="visually-hidden">Поиск по тестам</span>
-        <input v-model="query" type="search" placeholder="Тест или текст ошибки" />
+        <InputText v-model="query" type="search" placeholder="Тест или текст ошибки" />
       </label>
     </div>
 
@@ -212,12 +217,12 @@ function openTest(testKey: string | null | undefined) {
       <span>
         {{ CHANGE_TITLES[changeFilter] }}<span class="results-count results-count--neutral">{{ changeFilterCount }}</span>
       </span>
-      <button type="button" class="link-button" @click="clearChange()">Сбросить</button>
+      <PButton unstyled type="button" class="link-button" @click="clearChange()">Сбросить</PButton>
     </p>
 
     <div v-if="error" class="results-state results-state--error" role="alert">
       <p>{{ error }}</p>
-      <button type="button" class="link-button" @click="emit('retry')">Повторить</button>
+      <PButton unstyled type="button" class="link-button" @click="emit('retry')">Повторить</PButton>
     </div>
     <p v-else-if="loading && !items.length" class="results-state">Загрузка результатов…</p>
     <p v-else-if="!items.length" class="results-state">{{ emptyText }}</p>
@@ -257,8 +262,9 @@ function openTest(testKey: string | null | undefined) {
             </span>
             <span class="status-pill" :class="`status-pill--${row.tone}`">{{ row.status }}</span>
             <span class="result-duration">{{ row.durationText }}</span>
-            <button
+            <PButton
               v-if="row.testKey"
+              unstyled
               type="button"
               class="result-history"
               :class="{ 'is-loading': openingTestKey === row.testKey }"
@@ -267,10 +273,11 @@ function openTest(testKey: string | null | undefined) {
               @click.stop.prevent="openTest(row.testKey)"
             >
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /></svg>
-            </button>
+            </PButton>
             <span v-else-if="bugs" aria-hidden="true"></span>
-            <button
+            <PButton
               v-if="row.canBug"
+              unstyled
               type="button"
               class="result-bug"
               :class="{ 'is-hint': row.change === 'new_failure' && !row.jira }"
@@ -283,7 +290,7 @@ function openTest(testKey: string | null | undefined) {
                 <rect x="6" y="6" width="12" height="14" rx="6" />
                 <path d="M12 10v10M3 13h3M18 13h3" />
               </svg>
-            </button>
+            </PButton>
             <span v-else-if="bugs" aria-hidden="true"></span>
           </summary>
           <div class="result-expanded">
@@ -333,8 +340,9 @@ function openTest(testKey: string | null | undefined) {
           </span>
           <span class="status-pill" :class="`status-pill--${row.tone}`">{{ row.status }}</span>
           <span class="result-duration">{{ row.durationText }}</span>
-          <button
+          <PButton
             v-if="row.testKey"
+            unstyled
             type="button"
             class="result-history"
             :class="{ 'is-loading': openingTestKey === row.testKey }"
@@ -343,10 +351,11 @@ function openTest(testKey: string | null | undefined) {
             @click="openTest(row.testKey)"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /></svg>
-          </button>
+          </PButton>
           <span v-else-if="bugs" aria-hidden="true"></span>
-          <button
+          <PButton
             v-if="row.canBug"
+            unstyled
             type="button"
             class="result-bug"
             :class="{ 'is-hint': row.change === 'new_failure' && !row.jira }"
@@ -359,7 +368,7 @@ function openTest(testKey: string | null | undefined) {
               <rect x="6" y="6" width="12" height="14" rx="6" />
               <path d="M12 10v10M3 13h3M18 13h3" />
             </svg>
-          </button>
+          </PButton>
           <span v-else-if="bugs" aria-hidden="true"></span>
         </div>
       </li>

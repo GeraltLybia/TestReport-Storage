@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import StatusFilter from '../layout/StatusFilter.vue'
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
 import { computed } from 'vue'
 
 import { formatShortDuration, parseReportName, statusTone } from '../../../utils/reports'
@@ -22,19 +25,18 @@ const emit = defineEmits<{
   retry: []
 }>()
 
-const STATUS_FILTERS: { key: RunStatusFilter; label: string }[] = [
-  { key: 'all', label: 'Все' },
-  { key: 'failed', label: 'Failed' },
-  { key: 'broken', label: 'Broken' },
-  { key: 'passed', label: 'Passed' },
-]
-
 function describe(run: HistoryRunSummary) {
   const parsed = parseReportName(run.name)
   const when = new Date(run.timestamp)
   const fallback = Number.isNaN(when.getTime())
     ? run.name
-    : when.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : when.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
   return {
     title: parsed ? `${parsed.date} · ${parsed.time}` : fallback,
     meta: [
@@ -64,26 +66,19 @@ const rows = computed(() => props.items.map((run) => ({ run, ...describe(run) })
     <div class="sidebar-toolbar">
       <label class="sidebar-search">
         <span class="visually-hidden">Поиск прогонов</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-        <input v-model="search" type="search" placeholder="Поиск: имя, автор, UUID" />
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <InputText v-model="search" type="search" placeholder="Поиск: имя, автор, UUID" />
       </label>
     </div>
 
-    <div class="segmented" role="group" aria-label="Фильтр по статусу">
-      <button
-        v-for="item in STATUS_FILTERS"
-        :key="item.key"
-        type="button"
-        :aria-pressed="status === item.key"
-        @click="status = item.key"
-      >
-        {{ item.label }}<span v-if="counts[item.key]" class="segmented-count">{{ counts[item.key] }}</span>
-      </button>
-    </div>
+    <StatusFilter v-model="status" :counts="counts" />
 
     <div v-if="error" class="sidebar-empty" role="alert">
       <p>{{ error }}</p>
-      <button type="button" class="link-button" @click="emit('retry')">Повторить</button>
+      <PButton unstyled type="button" class="link-button" @click="emit('retry')">Повторить</PButton>
     </div>
     <p v-else-if="!items.length && !loading" class="sidebar-empty">
       {{ search || status !== 'all' ? 'Ничего не найдено.' : 'История пуста — загрузите history.jsonl.' }}
@@ -91,7 +86,8 @@ const rows = computed(() => props.items.map((run) => ({ run, ...describe(run) })
 
     <ul class="report-list" :aria-busy="loading">
       <li v-for="{ run, title, meta, tone, rateTone, passedShare, failedShare, brokenShare } in rows" :key="run.uuid">
-        <button
+        <PButton
+          unstyled
           type="button"
           class="report-item"
           :class="{ 'report-item--active': run.uuid === selectedRunId }"
@@ -117,13 +113,20 @@ const rows = computed(() => props.items.map((run) => ({ run, ...describe(run) })
               <span class="stack-bar-seg stack-bar-seg--broken" :style="{ width: brokenShare }"></span>
             </span>
           </span>
-        </button>
+        </PButton>
       </li>
     </ul>
 
-    <button v-if="items.length < total" type="button" class="load-more" :disabled="loading" @click="emit('loadMore')">
+    <PButton
+      v-if="items.length < total"
+      unstyled
+      type="button"
+      class="load-more"
+      :disabled="loading"
+      @click="emit('loadMore')"
+    >
       {{ loading ? 'Загрузка…' : `Показать ещё (${total - items.length})` }}
-    </button>
+    </PButton>
   </section>
 </template>
 

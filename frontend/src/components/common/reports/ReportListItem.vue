@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed } from 'vue'
 
 import {
@@ -49,7 +50,8 @@ const rateTone = computed(() => (passRate.value < 70 ? 'failed' : passRate.value
 
 <template>
   <li>
-    <button
+    <PButton
+      unstyled
       type="button"
       class="report-item"
       :class="{ 'report-item--active': active }"
@@ -78,7 +80,7 @@ const rateTone = computed(() => (passRate.value < 70 ? 'failed' : passRate.value
           <span class="stack-bar-seg stack-bar-seg--broken" :style="{ width: shares.broken }"></span>
         </span>
       </span>
-    </button>
+    </PButton>
   </li>
 </template>
 

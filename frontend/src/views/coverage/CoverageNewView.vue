@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
+import Checkbox from 'primevue/checkbox'
+import RadioButton from 'primevue/radiobutton'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -163,12 +167,12 @@ async function submit() {
           <h2 id="step-spec"><span class="cov-step-num">1</span>Что измеряем</h2>
           <div class="cov-kind-pick" role="radiogroup" aria-label="Тип API">
             <label :class="{ 'is-active': kind === 'rest' }">
-              <input v-model="kind" type="radio" value="rest" />
+              <RadioButton v-model="kind" name="coverage-kind" value="rest" />
               <strong>REST · OpenAPI</strong>
               <span>openapi.json / swagger.json</span>
             </label>
             <label :class="{ 'is-active': kind === 'graphql' }">
-              <input v-model="kind" type="radio" value="graphql" />
+              <RadioButton v-model="kind" name="coverage-kind" value="graphql" />
               <strong>GraphQL · схема</strong>
               <span>schema.graphql (SDL) или интроспекция .json</span>
             </label>
@@ -199,11 +203,11 @@ async function submit() {
           <div v-if="kind === 'rest'" class="cov-fields">
             <label>
               Хост сервиса
-              <input v-model="host" class="cov-input cov-mono" placeholder="пусто — определить по логам" />
+              <InputText v-model="host" class="cov-input cov-mono" placeholder="пусто — определить по логам" />
             </label>
             <label>
               Base path
-              <input v-model="basePath" class="cov-input cov-mono" placeholder="/api/driver/v1" />
+              <InputText v-model="basePath" class="cov-input cov-mono" placeholder="/api/driver/v1" />
             </label>
             <p class="cov-hint">
               Если хост не указан, сервис определяется по самим логам: учитываются хосты, у которых хотя бы один запрос
@@ -217,7 +221,7 @@ async function submit() {
           <div v-else class="cov-fields">
             <label class="cov-fields-wide">
               GraphQL endpoint из логов
-              <input v-model="endpoint" class="cov-input cov-mono" placeholder="http://host:4001/graphql — пусто: все эндпоинты" />
+              <InputText v-model="endpoint" class="cov-input cov-mono" placeholder="http://host:4001/graphql — пусто: все эндпоинты" />
             </label>
           </div>
         </section>
@@ -228,13 +232,13 @@ async function submit() {
             <span class="cov-step-aside">Выбрано {{ selected.size }} из {{ reports.length }}</span>
           </h2>
           <div class="cov-toolbar">
-            <input v-model="query" type="search" class="cov-input" placeholder="Имя отчёта или ID" aria-label="Поиск отчётов" />
-            <button type="button" class="cov-ghost" @click="toggleAll()">Выбрать все</button>
+            <InputText v-model="query" type="search" class="cov-input" placeholder="Имя отчёта или ID" aria-label="Поиск отчётов" />
+            <PButton unstyled type="button" class="cov-ghost" @click="toggleAll()">Выбрать все</PButton>
           </div>
           <p v-if="!reports.length" class="cov-empty">Нет загруженных отчётов.</p>
           <div v-else class="cov-report-list">
             <label v-for="row in reportRows" :key="row.id" class="cov-report" :class="{ 'is-active': row.checked }">
-              <input type="checkbox" :checked="row.checked" @change="toggle(row.id)" />
+              <Checkbox binary :model-value="row.checked" @update:model-value="toggle(row.id)" />
               <span>
                 <strong>{{ row.title }}</strong>
                 <span>{{ row.meta }}</span>
@@ -248,7 +252,7 @@ async function submit() {
         <h2>Итог</h2>
         <label class="cov-label">
           Название
-          <input v-model="name" class="cov-input" placeholder="Например, Регресс Claims · октябрь" />
+          <InputText v-model="name" class="cov-input" placeholder="Например, Регресс Claims · октябрь" />
         </label>
         <dl>
           <div><dt>Тип</dt><dd>{{ kind === 'rest' ? 'REST · OpenAPI' : 'GraphQL' }}</dd></div>
@@ -257,9 +261,9 @@ async function submit() {
         </dl>
         <p class="cov-hint">Результат сохраняется снимком: новые отчёты и изменения спецификации его не меняют.</p>
         <p v-if="submitError" class="cov-field-error" role="alert">{{ submitError }}</p>
-        <button type="submit" class="cov-primary" :disabled="!canSubmit">
+        <PButton type="submit" class="cov-primary" :disabled="!canSubmit">
           {{ submitting ? 'Считаем…' : 'Рассчитать покрытие' }}
-        </button>
+        </PButton>
         <RouterLink class="cov-ghost" :to="{ name: 'coverage' }">Отмена</RouterLink>
       </aside>
     </form>

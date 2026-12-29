@@ -1,20 +1,7 @@
 /* Bug creation dialog: what goes into the bug on the left, the Jira issue on the right. */
 
-.bug-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 1.5rem 2rem;
-  overflow-y: auto;
-  background: var(--scrim);
-  animation: bug-fade-in var(--dur-fast) var(--ease-apple) both;
-}
-
 .bug-dialog {
-  width: 100%;
+  width: calc(100% - 3rem);
   max-width: 85rem;
   display: flex;
   flex-direction: column;
@@ -22,7 +9,7 @@
   border-radius: 18px;
   background: var(--bg);
   box-shadow: var(--shadow-pop);
-  overflow: hidden;
+  overflow-y: auto;
   font-size: 0.875rem;
   animation: bug-in var(--dur-base) var(--ease-apple) both;
 }
@@ -519,7 +506,6 @@
 }
 
 input.bug-input:focus,
-select.bug-input:focus,
 textarea.bug-input:focus,
 .bug-input--chips:focus-within {
   border-color: var(--accent);
@@ -576,8 +562,7 @@ textarea.bug-input:focus,
   color: var(--text);
 }
 
-.bug-chip-input,
-.bug-chip-select {
+.bug-chip-input {
   flex: 1 1 5rem;
   min-width: 4rem;
   border: 0;
@@ -586,12 +571,6 @@ textarea.bug-input:focus,
   font: inherit;
   font-size: 0.82rem;
   outline: none;
-}
-
-.bug-chip-select {
-  flex: 0 1 auto;
-  color: var(--accent-strong);
-  cursor: pointer;
 }
 
 .bug-textarea {
@@ -836,12 +815,6 @@ textarea.bug-input:focus,
   cursor: default;
 }
 
-@keyframes bug-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @keyframes bug-in {
   from {
     opacity: 0;
@@ -850,11 +823,8 @@ textarea.bug-input:focus,
 }
 
 @media (max-width: 720px) {
-  .bug-backdrop {
-    padding: 0;
-  }
-
   .bug-dialog {
+    width: 100%;
     border-radius: 0;
   }
 
@@ -877,7 +847,6 @@ textarea.bug-input:focus,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bug-backdrop,
   .bug-dialog {
     animation: none;
   }

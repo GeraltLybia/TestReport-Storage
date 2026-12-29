@@ -207,3 +207,74 @@ a.jira-chip:hover {
   height: 0.65rem;
   fill: currentColor;
 }
+
+/* PrimeVue controls and overlays follow the active application theme. */
+:root,
+:root[data-theme] {
+  --p-primary-color: var(--accent);
+  --p-primary-hover-color: var(--accent-strong);
+  --p-primary-contrast-color: var(--btn-primary-text);
+  --p-form-field-background: var(--surface-2);
+  --p-form-field-border-color: var(--border);
+  --p-form-field-hover-border-color: var(--border-strong);
+  --p-form-field-focus-border-color: var(--accent);
+  --p-form-field-color: var(--text);
+  --p-form-field-placeholder-color: var(--text-3);
+  --p-form-field-border-radius: 10px;
+  --p-form-field-padding-y: 0.6rem;
+  --p-content-background: var(--surface);
+  --p-content-border-color: var(--border);
+  --p-content-color: var(--text);
+  --p-highlight-background: var(--accent-soft);
+  --p-highlight-color: var(--accent-strong);
+  --p-highlight-focus-background: var(--accent-soft);
+  --p-highlight-focus-color: var(--accent-strong);
+  --p-list-option-focus-background: var(--surface-2);
+  --p-list-option-focus-color: var(--text);
+  --p-overlay-select-background: var(--surface);
+  --p-overlay-select-border-color: var(--border);
+  --p-overlay-select-color: var(--text);
+  --p-mask-background: var(--scrim);
+}
+
+.p-select,
+.p-multiselect,
+.p-inputtext,
+.p-textarea {
+  min-width: 0;
+  font-size: 0.875rem;
+}
+.p-select-overlay,
+.p-multiselect-overlay {
+  font-size: 0.875rem;
+  max-width: min(44rem, calc(100vw - 2rem));
+}
+.p-select-option,
+.p-multiselect-option {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.filter-field .p-select {
+  width: 100%;
+  height: 2.5rem;
+  align-items: center;
+}
+
+.segmented.p-selectbutton {
+  --p-togglebutton-padding: 0;
+  --p-togglebutton-content-padding: 0.45rem 0.15rem;
+  --p-togglebutton-background: var(--surface-2);
+  --p-togglebutton-border-color: transparent;
+  --p-togglebutton-color: var(--text-2);
+  --p-togglebutton-checked-color: var(--text);
+  --p-togglebutton-content-checked-background: var(--surface);
+}
+.segmented .p-togglebutton {
+  font-size: 0.78rem;
+  min-width: 0;
+}
+.segmented-count {
+  margin-left: 0.25rem;
+  font: 0.68rem var(--font-mono);
+  color: var(--text-3);
+}

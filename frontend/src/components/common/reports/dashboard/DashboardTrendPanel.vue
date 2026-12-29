@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed } from 'vue'
 
 import { parseRunLabel } from '../../../../utils/reports'
@@ -61,9 +62,10 @@ const gridStyle = computed(() => ({
     </header>
 
     <div class="trend-chart" :style="gridStyle">
-      <button
+      <PButton
         v-for="column in columns"
         :key="column.key"
+        unstyled
         type="button"
         class="trend-column trend-column--link"
         :class="{ 'trend-column--latest': column.isLatest }"
@@ -86,7 +88,7 @@ const gridStyle = computed(() => ({
           <span v-if="column.time">{{ column.time }}</span>
           <span>{{ column.total }} т.</span>
         </span>
-      </button>
+      </PButton>
     </div>
   </article>
 </template>

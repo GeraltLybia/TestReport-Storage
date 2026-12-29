@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import SelectButton from 'primevue/selectbutton'
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
 import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ReportUpload from '../../components/common/layout/ReportUpload.vue'
@@ -100,7 +103,7 @@ const menu = computed<ToolbarMenuItem[]>(() => {
     </header>
     <div v-if="error" class="reports-view-error" role="alert">
       <p>{{ error }}</p>
-      <button class="text-button" @click="refresh()">Повторить</button>
+      <PButton unstyled class="text-button" @click="refresh()">Повторить</PButton>
     </div>
     <main class="reports-view-main" :class="{ 'reports-view-main--collapsed': collapsed }">
       <section class="sidebar" :class="{ 'sidebar--collapsed': collapsed }" aria-label="Список отчётов Locust">
@@ -112,18 +115,20 @@ const menu = computed<ToolbarMenuItem[]>(() => {
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" />
               </svg>
-              <input v-model="query" type="search" placeholder="Имя, хост, дата или ID"
+              <InputText v-model="query" type="search" placeholder="Имя, хост, дата или ID"
             /></label>
-            <button
+            <PButton
+              unstyled
               class="icon-button"
               :class="{ 'icon-button--spin': busy }"
               aria-label="Обновить список"
               @click="refresh()"
             >
               <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
-            </button>
+            </PButton>
           </template>
-          <button
+          <PButton
+            unstyled
             class="icon-button"
             :aria-label="collapsed ? 'Развернуть список отчётов' : 'Свернуть список отчётов'"
             @click="collapsed = !collapsed"
@@ -131,18 +136,16 @@ const menu = computed<ToolbarMenuItem[]>(() => {
             <svg viewBox="0 0 24 24">
               <path :d="collapsed ? 'm13 6 6 6-6 6M6 6l6 6-6 6' : 'm11 6-6 6 6 6M18 6l-6 6 6 6'" />
             </svg>
-          </button>
+          </PButton>
         </div>
-        <div v-if="!collapsed" class="segmented">
-          <button
-            v-for="item in ['Все', 'С ошибками', 'Без ошибок']"
-            :key="item"
-            :aria-pressed="filter === item"
-            @click="filter = item"
-          >
-            {{ item }}
-          </button>
-        </div>
+        <SelectButton
+          v-if="!collapsed"
+          v-model="filter"
+          class="segmented"
+          :options="['Все', 'С ошибками', 'Без ошибок']"
+          :allow-empty="false"
+          aria-label="Фильтр по статусу"
+        />
         <p v-if="!collapsed && !filtered.length" class="sidebar-empty">
           {{ busy ? 'Загрузка…' : reports.length ? 'Ничего не найдено' : 'Загрузите первый HTML-отчёт.' }}
         </p>

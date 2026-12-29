@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { formatDate, getReportTitle } from '../../../../utils/reports'
 import type { ProblemRunItem } from './types'
 
@@ -24,9 +25,10 @@ const emit = defineEmits<{
 
     <p v-if="!topProblemRuns.length" class="panel-empty">Проблемных прогонов нет.</p>
     <div v-else class="problem-list">
-      <button
+      <PButton
         v-for="item in topProblemRuns"
         :key="item.report.id"
+        unstyled
         type="button"
         class="problem-row"
         :class="{ 'problem-row--selected': item.report.id === selectedReportId }"
@@ -43,7 +45,7 @@ const emit = defineEmits<{
           <span class="status-pill status-pill--broken">{{ item.report.stats?.broken ?? 0 }} слом.</span>
         </span>
         <strong class="problem-total" :aria-label="`${item.incidents} инцидентов`">{{ item.incidents }}</strong>
-      </button>
+      </PButton>
     </div>
   </article>
 </template>

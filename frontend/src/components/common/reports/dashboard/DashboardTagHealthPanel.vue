@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed } from 'vue'
 
 import type { TagHealth } from './types'
@@ -38,9 +39,10 @@ const rows = computed(() =>
 
     <p v-if="!rows.length" class="panel-empty">Тегов нет.</p>
     <div v-else class="tag-list">
-      <button
+      <PButton
         v-for="row in rows"
         :key="row.tag"
+        unstyled
         type="button"
         class="tag-row"
         :class="{ 'tag-row--active': row.active }"
@@ -58,7 +60,7 @@ const rows = computed(() =>
         <span class="tag-row-meta">
           пройдено {{ row.passedRuns }} · сбой {{ row.failedRuns }} · сломано {{ row.brokenRuns }}
         </span>
-      </button>
+      </PButton>
     </div>
   </article>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
@@ -77,9 +78,9 @@ const specLine = computed(() => {
           </p>
         </div>
         <div class="cov-head-actions">
-          <button type="button" class="cov-ghost" :disabled="recalculating" @click="recalculate()">
+          <PButton unstyled type="button" class="cov-ghost" :disabled="recalculating" @click="recalculate()">
             {{ recalculating ? 'Пересчёт…' : 'Пересчитать' }}
-          </button>
+          </PButton>
           <RouterLink class="cov-ghost" :to="{ name: 'coverage' }">Все измерения</RouterLink>
         </div>
       </header>

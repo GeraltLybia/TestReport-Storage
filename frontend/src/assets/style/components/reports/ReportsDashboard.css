@@ -175,25 +175,6 @@
   color: var(--text-2);
 }
 
-.select-wrap {
-  position: relative;
-  display: block;
-}
-
-.select-wrap::after {
-  content: '';
-  position: absolute;
-  right: 0.85rem;
-  top: 50%;
-  width: 0.4rem;
-  height: 0.4rem;
-  border-right: 2px solid var(--text-3);
-  border-bottom: 2px solid var(--text-3);
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-
-.filter-field select,
 .date-range {
   width: 100%;
   height: 2.5rem;
@@ -205,14 +186,6 @@
   font-size: 0.88rem;
 }
 
-.filter-field select {
-  appearance: none;
-  padding: 0 2.25rem 0 0.75rem;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.filter-field select:focus,
 .date-range:focus-within {
   outline: none;
   border-color: var(--accent);
@@ -227,19 +200,20 @@
   color: var(--text-3);
 }
 
-.date-range input {
+.date-range .p-datepicker {
   flex: 1;
   min-width: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
-  color-scheme: inherit;
 }
-
-.date-range input:focus {
-  outline: none;
+.date-range .p-inputtext {
+  width: 100%;
+  border: none;
+  padding: 0;
+  box-shadow: none;
+  font-size: 0.85rem;
+}
+.filter-field > .p-datepicker .p-inputtext {
+  width: 100%;
+  height: 2.5rem;
 }
 
 .tag-filter {
@@ -886,21 +860,6 @@
 
 /* ───────────── Stability modal ───────────── */
 
-.dashboard-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--scrim);
-  animation: fade-in var(--dur-fast) var(--ease-apple) both;
-}
-
-
-.dashboard-modal-backdrop {
-  display: grid;
-  place-items: center;
-  padding: 1.5rem;
-}
-
 .dashboard-modal {
   display: flex;
   flex-direction: column;
@@ -1039,11 +998,5 @@
 
   .filter-reset {
     margin-left: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dashboard-modal-backdrop {
-    animation: none;
   }
 }

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
+import InputText from 'primevue/inputtext'
+import Checkbox from 'primevue/checkbox'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import type { GraphqlCoverageResult, GraphqlField, GraphqlTypeCoverage } from '../../../types/coverage'
@@ -316,11 +319,12 @@ const s = computed(() => props.result.summary)
   <div ref="shell" class="cov-graph-shell" :class="{ 'is-fullscreen': fullscreen, 'has-detail': selectedType }">
   <div class="cov-graph-layout">
     <aside class="cov-card cov-types" aria-label="Типы">
-      <input v-model="query" type="search" class="cov-input" placeholder="Тип или поле" aria-label="Поиск по схеме" />
-      <label class="cov-check"><input v-model="showAll" type="checkbox" />Показать всю схему</label>
+      <InputText v-model="query" type="search" class="cov-input" placeholder="Тип или поле" aria-label="Поиск по схеме" />
+      <label class="cov-check"><Checkbox v-model="showAll" binary />Показать всю схему</label>
       <ul class="cov-type-list">
         <li v-for="type in typeList" :key="type.name">
-          <button
+          <PButton
+            unstyled
             type="button"
             :class="{ 'is-active': selectedTypeName === type.name, 'is-root': type.root }"
             @click="selectType(type.name)"
@@ -328,7 +332,7 @@ const s = computed(() => props.result.summary)
             <span class="cov-mono">{{ type.name }}</span>
             <span class="cov-meter cov-meter--small"><span :style="{ width: `${type.pct}%` }"></span></span>
             <span class="cov-mono cov-ratio">{{ type.covered }}/{{ type.total }}</span>
-          </button>
+          </PButton>
         </li>
       </ul>
       <div class="cov-legend">
@@ -349,10 +353,11 @@ const s = computed(() => props.result.summary)
       @wheel.prevent="onWheel"
     >
       <div class="cov-graph-tools">
-        <button type="button" aria-label="Приблизить" @click="zoomBy(1.2)">+</button>
-        <button type="button" aria-label="Отдалить" @click="zoomBy(1 / 1.2)">−</button>
-        <button type="button" @click="fit()">Вписать</button>
-        <button
+        <PButton unstyled type="button" aria-label="Приблизить" @click="zoomBy(1.2)">+</PButton>
+        <PButton unstyled type="button" aria-label="Отдалить" @click="zoomBy(1 / 1.2)">−</PButton>
+        <PButton unstyled type="button" @click="fit()">Вписать</PButton>
+        <PButton
+          unstyled
           type="button"
           class="cov-graph-fullscreen"
           :aria-label="fullscreen ? 'Свернуть' : 'На весь экран'"
@@ -366,7 +371,7 @@ const s = computed(() => props.result.summary)
           <svg v-else viewBox="0 0 24 24" aria-hidden="true">
             <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
           </svg>
-        </button>
+        </PButton>
       </div>
       <p v-if="!layout.nodes.length" class="cov-empty">Нет типов для отображения.</p>
       <div
@@ -391,10 +396,10 @@ const s = computed(() => props.result.summary)
           }"
           :style="{ left: `${node.x}px`, top: `${node.y}px`, width: '240px' }"
         >
-          <button type="button" class="cov-node-head" @click="selectType(node.type.name, false)">
+          <PButton unstyled type="button" class="cov-node-head" @click="selectType(node.type.name, false)">
             <span class="cov-mono">{{ node.type.kind === 'union' ? `union ${node.type.name}` : node.type.name }}</span>
             <span v-if="node.type.kind !== 'union'" class="cov-mono">{{ node.covered }}/{{ node.total }}</span>
-          </button>
+          </PButton>
           <div v-for="field in node.fields" :key="field.name" class="cov-node-row" :class="{ 'is-covered': field.calls > 0 }">
             <i></i>
             <span class="cov-mono">{{ field.name }}</span>
@@ -414,15 +419,16 @@ const s = computed(() => props.result.summary)
   <section v-if="selectedType" class="cov-card cov-type-detail" :aria-label="`Тип ${selectedType.name}`">
     <div class="cov-type-detail-head">
       <h2 class="cov-mono">{{ selectedType.name }}</h2>
-      <button type="button" class="cov-type-detail-close" aria-label="Закрыть" title="Закрыть" @click="selectedTypeName = null">
+      <PButton unstyled type="button" class="cov-type-detail-close" aria-label="Закрыть" title="Закрыть" @click="selectedTypeName = null">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-      </button>
+      </PButton>
     </div>
     <div class="cov-type-detail-grid">
       <div class="cov-field-table">
-        <button
+        <PButton
           v-for="field in selectedType.fields"
           :key="field.name"
+          unstyled
           type="button"
           class="cov-field-row"
           :class="{ 'is-covered': field.calls > 0, 'is-active': selectedFieldName === field.name }"
@@ -432,7 +438,7 @@ const s = computed(() => props.result.summary)
           <span class="cov-mono">{{ field.name }}</span>
           <span class="cov-mono cov-node-type">{{ field.type }}</span>
           <span class="cov-mono">{{ field.calls || '—' }}</span>
-        </button>
+        </PButton>
         <p v-if="!selectedType.fields.length" class="cov-hint">У union-типа нет собственных полей.</p>
       </div>
       <div class="cov-field-detail">

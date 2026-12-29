@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PButton from 'primevue/button'
 import { computed } from 'vue'
 
 import type { FailureSignature } from './types'
@@ -39,9 +40,10 @@ const rows = computed(() => {
 
     <p v-if="!rows.length" class="panel-empty">Сбоев нет.</p>
     <div v-else class="signature-list">
-      <button
+      <PButton
         v-for="row in rows"
         :key="row.signature"
+        unstyled
         type="button"
         class="signature-row"
         :class="{ 'signature-row--active': row.active }"
@@ -55,7 +57,7 @@ const rows = computed(() => {
         </span>
         <span class="signature-message">{{ row.message }}</span>
         <span class="meter"><span class="meter-fill" :style="{ width: row.width }"></span></span>
-      </button>
+      </PButton>
     </div>
   </article>
 </template>

@@ -9,14 +9,6 @@
   color: var(--accent-strong);
 }
 
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--scrim);
-  animation: drawer-fade-in var(--dur-fast) var(--ease-apple) both;
-}
-
 .drawer {
   position: absolute;
   top: 0;
@@ -212,12 +204,6 @@
   color: var(--warning);
 }
 
-@keyframes drawer-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @keyframes drawer-in {
   from {
     transform: translateX(2rem);
@@ -226,8 +212,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drawer,
-  .drawer-backdrop {
+  .drawer {
     animation: none;
   }
 }
