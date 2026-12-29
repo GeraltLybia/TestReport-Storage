@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import PrimeVue from 'primevue/config'
-import Aura from '@primeuix/themes/aura'
+import preset from './theme'
 import './assets/style/global.css'
 import './assets/style/ui.css'
 import App from './App.vue'
@@ -26,6 +26,6 @@ createApp(App)
       emptySelectionMessage: 'Ничего не выбрано',
       aria: { close: 'Закрыть', selectAll: 'Выбрать всё', unselectAll: 'Снять выделение' },
     },
-    theme: { preset: Aura, options: { cssLayer: true, darkModeSelector: '[data-theme="dark"]' } },
+    theme: { preset, options: { cssLayer: true, darkModeSelector: '[data-theme="dark"]' } },
   })
   .mount('#app')

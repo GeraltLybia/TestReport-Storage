@@ -100,7 +100,7 @@ watch(
 
     <div v-if="error" class="reports-view-error" role="alert">
       <p>{{ error }}</p>
-      <PButton unstyled type="button" class="text-button" @click="loadReports()">Повторить</PButton>
+      <PButton type="button" text size="small" @click="loadReports()">Повторить</PButton>
     </div>
 
     <main class="reports-view-main" :class="{ 'reports-view-main--collapsed': sidebarCollapsed }">

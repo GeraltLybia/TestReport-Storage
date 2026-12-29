@@ -64,7 +64,7 @@ const specLine = computed(() => {
     <p v-if="loading && !measurement" class="cov-empty">Загрузка измерения…</p>
     <div v-else-if="error" class="cov-error" role="alert">
       <p>{{ error }}</p>
-      <RouterLink class="cov-link" :to="{ name: 'coverage' }">К списку измерений</RouterLink>
+      <PButton as="router-link" link size="small" :to="{ name: 'coverage' }">К списку измерений</PButton>
     </div>
     <template v-else-if="measurement">
       <header class="cov-head">
@@ -78,10 +78,10 @@ const specLine = computed(() => {
           </p>
         </div>
         <div class="cov-head-actions">
-          <PButton unstyled type="button" class="cov-ghost" :disabled="recalculating" @click="recalculate()">
+          <PButton type="button" outlined severity="secondary" :disabled="recalculating" @click="recalculate()">
             {{ recalculating ? 'Пересчёт…' : 'Пересчитать' }}
           </PButton>
-          <RouterLink class="cov-ghost" :to="{ name: 'coverage' }">Все измерения</RouterLink>
+          <PButton as="router-link" outlined severity="secondary" :to="{ name: 'coverage' }">Все измерения</PButton>
         </div>
       </header>
       <p v-if="measurement.missingReports?.length" class="cov-hint">

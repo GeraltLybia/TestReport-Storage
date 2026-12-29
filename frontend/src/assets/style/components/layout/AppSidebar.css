@@ -102,38 +102,6 @@ svg {
 .app-theme {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.25rem;
-  padding: 0.25rem;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-}
-
-.app-theme button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-height: 2.25rem;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-3);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.app-theme button svg {
-  width: 0.95rem;
-  height: 0.95rem;
-}
-
-.app-theme button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 @media (max-width: 900px) {
@@ -158,10 +126,6 @@ svg {
     margin: 0 0 0 auto;
     flex-direction: row;
     align-items: center;
-  }
-
-  .app-theme button {
-    padding: 0 0.6rem;
   }
 
   .app-theme-text {

@@ -1,9 +1,18 @@
 <script setup lang="ts">
+import StatusTag from '../layout/StatusTag.vue'
+import SelectButton from 'primevue/selectbutton'
 import PButton from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import { computed, ref, watch } from 'vue'
 
-import { describeChange, formatDate, formatShortDuration, pluralRu, splitTestName, statusTone } from '../../../utils/reports'
+import {
+  describeChange,
+  formatDate,
+  formatShortDuration,
+  pluralRu,
+  splitTestName,
+  statusTone,
+} from '../../../utils/reports'
 import type { JiraIssueLink } from '../../../types/jira'
 import type { ResultChange, ResultChanges, ResultStatusFilter, TestResultItem } from '../../../types/reports'
 
@@ -94,7 +103,8 @@ const changeStats = computed(() => {
     {
       key: 'fixed',
       change: 'fixed' as ResultChange,
-      count: changes.fixed, label: pluralRu(changes.fixed, ['починен', 'починены', 'починены']),
+      count: changes.fixed,
+      label: pluralRu(changes.fixed, ['починен', 'починены', 'починены']),
     },
     {
       key: 'new-test',
@@ -107,9 +117,7 @@ const changeStats = computed(() => {
 
 const visibleChangeStats = computed(() => changeStats.value.filter((stat) => stat.count > 0))
 
-const changesCount = computed(() =>
-  props.changes ? props.changes.newFailures + props.changes.fixed : undefined,
-)
+const changesCount = computed(() => (props.changes ? props.changes.newFailures + props.changes.fixed : undefined))
 
 function previousText(item: TestResultItem) {
   const previous = item.previous
@@ -161,6 +169,11 @@ const emptyText = computed(() => {
 function openTest(testKey: string | null | undefined) {
   if (testKey) emit('openTest', testKey)
 }
+const statusOptions = computed(() => [
+  { value: 'incidents', label: 'Падения', count: props.incidentsCount },
+  ...(props.changes ? [{ value: 'changes', label: 'Изменения', count: changesCount.value }] : []),
+  { value: 'all', label: 'Все тесты' },
+])
 </script>
 
 <template>
@@ -185,44 +198,36 @@ function openTest(testKey: string | null | undefined) {
     </div>
 
     <div class="results-toolbar">
-      <div class="results-segmented" role="group" aria-label="Какие результаты показывать">
-        <PButton
-          unstyled
-          type="button"
-          :aria-pressed="!changeFilter && statusFilter === 'incidents'"
-          @click="setStatus('incidents')"
-        >
-          Падения<span v-if="incidentsCount !== undefined" class="results-count">{{ incidentsCount }}</span>
-        </PButton>
-        <PButton
-          v-if="changes"
-          unstyled
-          type="button"
-          :aria-pressed="!changeFilter && statusFilter === 'changes'"
-          @click="setStatus('changes')"
-        >
-          Изменения<span class="results-count results-count--neutral">{{ changesCount }}</span>
-        </PButton>
-        <PButton unstyled type="button" :aria-pressed="!changeFilter && statusFilter === 'all'" @click="setStatus('all')">
-          Все тесты
-        </PButton>
-      </div>
+      <SelectButton
+        :model-value="changeFilter ? null : statusFilter"
+        :options="statusOptions"
+        option-label="label"
+        option-value="value"
+        :allow-empty="false"
+        size="small"
+        aria-label="Какие результаты показывать"
+        @update:model-value="setStatus"
+      >
+        <template #option="{ option }">
+          {{ option.label }}<span v-if="option.count != null" class="segmented-count">{{ option.count }}</span>
+        </template>
+      </SelectButton>
       <label class="results-search">
         <span class="visually-hidden">Поиск по тестам</span>
-        <InputText v-model="query" type="search" placeholder="Тест или текст ошибки" />
+        <InputText v-model="query" fluid type="search" placeholder="Тест или текст ошибки" />
       </label>
     </div>
 
     <p v-if="changeFilter" class="results-filter">
       <span>
-        {{ CHANGE_TITLES[changeFilter] }}<span class="results-count results-count--neutral">{{ changeFilterCount }}</span>
+        {{ CHANGE_TITLES[changeFilter] }}<span class="segmented-count">{{ changeFilterCount }}</span>
       </span>
-      <PButton unstyled type="button" class="link-button" @click="clearChange()">Сбросить</PButton>
+      <PButton type="button" text size="small" @click="clearChange()">Сбросить</PButton>
     </p>
 
     <div v-if="error" class="results-state results-state--error" role="alert">
       <p>{{ error }}</p>
-      <PButton unstyled type="button" class="link-button" @click="emit('retry')">Повторить</PButton>
+      <PButton type="button" text size="small" @click="emit('retry')">Повторить</PButton>
     </div>
     <p v-else-if="loading && !items.length" class="results-state">Загрузка результатов…</p>
     <p v-else-if="!items.length" class="results-state">{{ emptyText }}</p>
@@ -236,14 +241,9 @@ function openTest(testKey: string | null | undefined) {
             <span class="result-main">
               <span class="result-title-line">
                 <span class="result-title">{{ row.title }}</span>
-                <span
-                  v-if="row.badge"
-                  class="change-badge"
-                  :class="`change-badge--${row.badge.tone}`"
-                  :title="row.previousText"
-                >
-                  {{ row.badge.label }}
-                </span>
+                <StatusTag v-if="row.badge" :tone="row.badge.tone" :title="row.previousText">{{
+                  row.badge.label
+                }}</StatusTag>
                 <a
                   v-if="row.jira"
                   class="jira-chip"
@@ -253,34 +253,40 @@ function openTest(testKey: string | null | undefined) {
                   :title="row.jira.summary ?? 'Задача в Jira'"
                   @click.stop
                 >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 12l10 10 10-10zm0 5 5 5-5 5-5-5z" /></svg>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2 2 12l10 10 10-10zm0 5 5 5-5 5-5-5z" />
+                  </svg>
                   {{ row.jira.key }}<template v-if="row.jira.status"> · {{ row.jira.status }}</template>
                 </a>
               </span>
               <span v-if="row.subtitle" class="result-subtitle">{{ row.subtitle }}</span>
               <span class="result-first-line">{{ row.firstLine }}</span>
             </span>
-            <span class="status-pill" :class="`status-pill--${row.tone}`">{{ row.status }}</span>
+            <StatusTag :tone="row.tone">{{ row.status }}</StatusTag>
             <span class="result-duration">{{ row.durationText }}</span>
             <PButton
               v-if="row.testKey"
-              unstyled
-              type="button"
-              class="result-history"
-              :class="{ 'is-loading': openingTestKey === row.testKey }"
+              text
+              size="small"
+              severity="secondary"
+              class="icon-button"
+              :loading="openingTestKey === row.testKey"
               :aria-label="`История теста ${row.title}`"
               title="История теста"
               @click.stop.prevent="openTest(row.testKey)"
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /></svg>
+              <template #icon
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /></svg
+              ></template>
             </PButton>
             <span v-else-if="bugs" aria-hidden="true"></span>
             <PButton
               v-if="row.canBug"
-              unstyled
-              type="button"
-              class="result-bug"
-              :class="{ 'is-hint': row.change === 'new_failure' && !row.jira }"
+              size="small"
+              severity="danger"
+              class="icon-button"
+              :variant="row.change === 'new_failure' && !row.jira ? 'outlined' : 'text'"
               :aria-label="`Создать баг по тесту ${row.title}`"
               :title="row.jira ? 'Баг уже заведён — создать ещё один' : 'Создать баг по этому тесту'"
               @click.stop.prevent="emit('createBug', row.id)"
@@ -315,14 +321,9 @@ function openTest(testKey: string | null | undefined) {
           <span class="result-main">
             <span class="result-title-line">
               <span class="result-title">{{ row.title }}</span>
-              <span
-                v-if="row.badge"
-                class="change-badge"
-                :class="`change-badge--${row.badge.tone}`"
-                :title="row.previousText"
-              >
-                {{ row.badge.label }}
-              </span>
+              <StatusTag v-if="row.badge" :tone="row.badge.tone" :title="row.previousText">{{
+                row.badge.label
+              }}</StatusTag>
               <a
                 v-if="row.jira"
                 class="jira-chip"
@@ -338,27 +339,31 @@ function openTest(testKey: string | null | undefined) {
             </span>
             <span v-if="row.subtitle" class="result-subtitle">{{ row.subtitle }}</span>
           </span>
-          <span class="status-pill" :class="`status-pill--${row.tone}`">{{ row.status }}</span>
+          <StatusTag :tone="row.tone">{{ row.status }}</StatusTag>
           <span class="result-duration">{{ row.durationText }}</span>
           <PButton
             v-if="row.testKey"
-            unstyled
-            type="button"
-            class="result-history"
-            :class="{ 'is-loading': openingTestKey === row.testKey }"
+            text
+            size="small"
+            severity="secondary"
+            class="icon-button"
+            :loading="openingTestKey === row.testKey"
             :aria-label="`История теста ${row.title}`"
             title="История теста"
             @click="openTest(row.testKey)"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /></svg>
+            <template #icon
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" /></svg
+            ></template>
           </PButton>
           <span v-else-if="bugs" aria-hidden="true"></span>
           <PButton
             v-if="row.canBug"
-            unstyled
-            type="button"
-            class="result-bug"
-            :class="{ 'is-hint': row.change === 'new_failure' && !row.jira }"
+            size="small"
+            severity="danger"
+            class="icon-button"
+            :variant="row.change === 'new_failure' && !row.jira ? 'outlined' : 'text'"
             :aria-label="`Создать баг по тесту ${row.title}`"
             :title="row.jira ? 'Баг уже заведён — создать ещё один' : 'Создать баг по этому тесту'"
             @click.stop.prevent="emit('createBug', row.id)"

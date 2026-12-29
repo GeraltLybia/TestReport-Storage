@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SelectButton from 'primevue/selectbutton'
 import PButton from 'primevue/button'
 import { computed, onMounted, ref } from 'vue'
 
@@ -66,38 +67,51 @@ onMounted(load)
         <h1>Измерения покрытия</h1>
         <p>Каждое измерение — снимок: спецификация или схема и выбранные отчёты. Считается по log-вложениям тестов.</p>
       </div>
-      <RouterLink class="cov-primary" :to="{ name: 'coverage-new' }">
+      <PButton as="router-link" :to="{ name: 'coverage-new' }">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         Новое измерение
-      </RouterLink>
+      </PButton>
     </header>
 
-    <div class="cov-segmented" role="group" aria-label="Тип измерения">
-      <PButton unstyled type="button" :aria-pressed="kindFilter === 'all'" @click="kindFilter = 'all'">Все</PButton>
-      <PButton unstyled type="button" :aria-pressed="kindFilter === 'rest'" @click="kindFilter = 'rest'">REST</PButton>
-      <PButton unstyled type="button" :aria-pressed="kindFilter === 'graphql'" @click="kindFilter = 'graphql'">GraphQL</PButton>
-    </div>
+    <SelectButton
+      v-model="kindFilter"
+      :allow-empty="false"
+      aria-label="Тип измерения"
+      :options="[
+        { label: 'Все', value: 'all' },
+        { label: 'REST', value: 'rest' },
+        { label: 'GraphQL', value: 'graphql' },
+      ]"
+      option-label="label"
+      option-value="value"
+      size="small"
+    />
 
     <div v-if="error" class="cov-error" role="alert">
       <p>{{ error }}</p>
-      <PButton unstyled type="button" class="cov-link" @click="load()">Повторить</PButton>
+      <PButton type="button" link size="small" @click="load()">Повторить</PButton>
     </div>
 
     <section class="cov-card cov-table" aria-label="Измерения">
       <div class="cov-table-head cov-list-grid" aria-hidden="true">
-        <span>Измерение</span><span>Тип</span><span>Спецификация</span><span>Отчёты</span><span>Покрытие</span><span></span>
+        <span>Измерение</span><span>Тип</span><span>Спецификация</span><span>Отчёты</span><span>Покрытие</span
+        ><span></span>
       </div>
       <p v-if="loading && !items.length" class="cov-empty">Загрузка…</p>
       <div v-else-if="!rows.length" class="cov-empty">
         <p>Измерений пока нет.</p>
-        <RouterLink class="cov-link" :to="{ name: 'coverage-new' }">Создать первое измерение</RouterLink>
+        <PButton as="router-link" link size="small" :to="{ name: 'coverage-new' }">Создать первое измерение</PButton>
       </div>
       <div v-for="row in rows" :key="row.id" class="cov-list-row cov-list-grid">
         <RouterLink class="cov-list-main" :to="{ name: 'coverage-by-id', params: { measurementId: row.id } }">
           <strong>{{ row.name }}</strong>
           <span>{{ formatDate(row.createdAt) }}</span>
         </RouterLink>
-        <span><span class="cov-kind" :class="`cov-kind--${row.kind}`">{{ row.kind === 'rest' ? 'REST' : 'GraphQL' }}</span></span>
+        <span
+          ><span class="cov-kind" :class="`cov-kind--${row.kind}`">{{
+            row.kind === 'rest' ? 'REST' : 'GraphQL'
+          }}</span></span
+        >
         <span class="cov-list-spec">
           <span class="cov-mono">{{ row.specTitle }}</span>
           <span>{{ row.specMeta }}</span>
@@ -107,7 +121,15 @@ onMounted(load)
           <span class="cov-meter"><span :style="{ width: `${row.coverage}%` }"></span></span>
           <strong class="cov-mono">{{ row.coverage }}%</strong>
         </span>
-        <PButton unstyled type="button" class="icon-button icon-button--danger" :aria-label="`Удалить ${row.name}`" @click="remove(row)">
+        <PButton
+          type="button"
+          outlined
+          size="small"
+          severity="danger"
+          class="icon-button"
+          :aria-label="`Удалить ${row.name}`"
+          @click="remove(row)"
+        >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
         </PButton>
       </div>

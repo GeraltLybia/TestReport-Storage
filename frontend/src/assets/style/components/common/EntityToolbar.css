@@ -38,7 +38,7 @@ svg {
   min-width: 0;
 }
 
-.toolbar-title .status-pill,
+.toolbar-title .p-tag,
 .toolbar-title-date {
   flex-shrink: 0;
 }
@@ -87,12 +87,6 @@ svg {
 .toolbar-actions {
   display: flex;
   gap: 0.4rem;
-}
-
-.toolbar-actions .icon-button {
-  width: 2.1rem;
-  height: 2.1rem;
-  text-decoration: none;
 }
 
 .toolbar-actions .icon-button[aria-expanded='true'] {

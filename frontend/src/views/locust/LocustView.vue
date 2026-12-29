@@ -103,7 +103,7 @@ const menu = computed<ToolbarMenuItem[]>(() => {
     </header>
     <div v-if="error" class="reports-view-error" role="alert">
       <p>{{ error }}</p>
-      <PButton unstyled class="text-button" @click="refresh()">Повторить</PButton>
+      <PButton text size="small" @click="refresh()">Повторить</PButton>
     </div>
     <main class="reports-view-main" :class="{ 'reports-view-main--collapsed': collapsed }">
       <section class="sidebar" :class="{ 'sidebar--collapsed': collapsed }" aria-label="Список отчётов Locust">
@@ -118,7 +118,9 @@ const menu = computed<ToolbarMenuItem[]>(() => {
               <InputText v-model="query" type="search" placeholder="Имя, хост, дата или ID"
             /></label>
             <PButton
-              unstyled
+              outlined
+              size="small"
+              severity="secondary"
               class="icon-button"
               :class="{ 'icon-button--spin': busy }"
               aria-label="Обновить список"
@@ -128,7 +130,9 @@ const menu = computed<ToolbarMenuItem[]>(() => {
             </PButton>
           </template>
           <PButton
-            unstyled
+            outlined
+            size="small"
+            severity="secondary"
             class="icon-button"
             :aria-label="collapsed ? 'Развернуть список отчётов' : 'Свернуть список отчётов'"
             @click="collapsed = !collapsed"

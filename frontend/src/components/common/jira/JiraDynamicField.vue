@@ -121,7 +121,6 @@ function input(event: Event) {
     <Textarea
       v-else-if="field.control === 'textarea'"
       :id="`jira-${field.id}`"
-      class="bug-input"
       :model-value="text"
       :disabled="disabled"
       :aria-required="field.required"
@@ -131,7 +130,6 @@ function input(event: Event) {
     <InputText
       v-else
       :id="`jira-${field.id}`"
-      class="bug-input"
       :type="['number', 'date', 'datetime-local'].includes(field.control) ? field.control : 'text'"
       :step="field.control === 'number' ? (field.schema.type === 'integer' ? '1' : 'any') : undefined"
       :model-value="text"

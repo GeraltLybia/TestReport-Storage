@@ -120,23 +120,6 @@
   color: var(--text-3);
 }
 
-.panel-link {
-  padding: 0.35rem 0;
-  border: 0;
-  background: none;
-  color: var(--accent-strong);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.panel-link:hover {
-  text-decoration: underline;
-}
-
 .panel-empty {
   margin: 0;
   padding: 1.25rem 0;
@@ -176,44 +159,16 @@
 }
 
 .date-range {
-  width: 100%;
-  height: 2.5rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.88rem;
-}
-
-.date-range:focus-within {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.date-range {
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0 0.5rem;
-  color: var(--text-3);
 }
-
 .date-range .p-datepicker {
   flex: 1;
   min-width: 0;
 }
-.date-range .p-inputtext {
+.filter-field .p-datepicker input {
   width: 100%;
-  border: none;
-  padding: 0;
-  box-shadow: none;
-  font-size: 0.85rem;
-}
-.filter-field > .p-datepicker .p-inputtext {
-  width: 100%;
-  height: 2.5rem;
 }
 
 .tag-filter {
@@ -230,75 +185,11 @@
   color: var(--text-2);
 }
 
-.chip {
-  min-height: 2rem;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-apple),
-    border-color var(--dur-fast) var(--ease-apple),
-    color var(--dur-fast) var(--ease-apple);
-}
-
-.chip:hover {
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-
-.chip--active {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-}
-
 .tag-search {
-  width: 14rem;
-  max-width: 100%;
-  height: 2rem;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.8rem;
+  width: min(14rem, 100%);
 }
-
-.tag-search:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.chip--more {
-  border-style: dashed;
-  font-family: inherit;
-  color: var(--accent-strong);
-}
-
 .filter-reset {
   margin-left: auto;
-  min-height: 2rem;
-  padding: 0 0.75rem;
-  border-radius: 8px;
-  border: 0;
-  background: transparent;
-  color: var(--accent-strong);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.filter-reset:hover {
-  background: var(--accent-soft);
 }
 
 .dashboard-state {
@@ -861,63 +752,10 @@
 /* ───────────── Stability modal ───────────── */
 
 .dashboard-modal {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  width: min(42rem, 100%);
-  max-height: min(42rem, calc(100vh - 3rem));
-  padding: 1.25rem;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  box-shadow: var(--shadow-pop);
+  width: min(42rem, calc(100vw - 2rem));
 }
-
-.dashboard-modal-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.dashboard-modal-header h3 {
-  margin: 0.2rem 0 0;
-  font-size: 1.1rem;
-  font-weight: 600;
-}
-
-.dashboard-modal-close {
-  min-height: 2.25rem;
-  padding: 0 0.85rem;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-
-.dashboard-modal-close:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
 .dashboard-modal-search {
-  height: 2.5rem;
-  padding: 0 0.85rem;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.88rem;
-}
-
-.dashboard-modal-search:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  margin-bottom: 0.9rem;
 }
 
 .dashboard-modal-list {

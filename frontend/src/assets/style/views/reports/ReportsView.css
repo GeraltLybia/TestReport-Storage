@@ -39,18 +39,6 @@
   margin: 0;
 }
 
-.reports-view-error .text-button {
-  padding: 0.25rem 0.5rem;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--danger);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .reports-view-main {
   flex: 1;
   display: grid;

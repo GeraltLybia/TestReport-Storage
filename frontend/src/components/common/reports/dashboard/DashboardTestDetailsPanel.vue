@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusTag from '../../layout/StatusTag.vue'
 import PButton from 'primevue/button'
 import Drawer from 'primevue/drawer'
 import { computed } from 'vue'
@@ -59,7 +60,16 @@ const bars = computed(() => {
       <header class="drawer-header">
         <div class="drawer-header-top">
           <span class="drawer-kicker">Детали теста</span>
-          <PButton unstyled autofocus type="button" class="icon-button" aria-label="Закрыть" @click="emit('close')">
+          <PButton
+            autofocus
+            type="button"
+            outlined
+            size="small"
+            severity="secondary"
+            class="icon-button"
+            aria-label="Закрыть"
+            @click="emit('close')"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </PButton>
         </div>
@@ -71,7 +81,7 @@ const bars = computed(() => {
         <div class="drawer-stats">
           <div class="mini-stat">
             <span>Последний</span>
-            <span class="status-pill" :class="`status-pill--${lastTone}`">{{ selectedTestDetails.lastStatus }}</span>
+            <StatusTag :tone="lastTone">{{ selectedTestDetails.lastStatus }}</StatusTag>
           </div>
           <div class="mini-stat">
             <span>Pass rate</span>
@@ -106,7 +116,7 @@ const bars = computed(() => {
           </p>
           <article v-for="entry in entries" :key="entry.key" class="history-card">
             <div class="history-card-top">
-              <span class="status-pill" :class="`status-pill--${entry.tone}`">{{ entry.status }}</span>
+              <StatusTag :tone="entry.tone">{{ entry.status }}</StatusTag>
               <span class="history-date">{{ entry.date }}</span>
               <span class="muted">{{ entry.environment }}</span>
               <span class="history-duration">{{ entry.duration }}</span>

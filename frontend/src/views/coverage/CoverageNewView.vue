@@ -203,11 +203,11 @@ async function submit() {
           <div v-if="kind === 'rest'" class="cov-fields">
             <label>
               Хост сервиса
-              <InputText v-model="host" class="cov-input cov-mono" placeholder="пусто — определить по логам" />
+              <InputText v-model="host" placeholder="пусто — определить по логам" />
             </label>
             <label>
               Base path
-              <InputText v-model="basePath" class="cov-input cov-mono" placeholder="/api/driver/v1" />
+              <InputText v-model="basePath" placeholder="/api/driver/v1" />
             </label>
             <p class="cov-hint">
               Если хост не указан, сервис определяется по самим логам: учитываются хосты, у которых хотя бы один запрос
@@ -221,7 +221,7 @@ async function submit() {
           <div v-else class="cov-fields">
             <label class="cov-fields-wide">
               GraphQL endpoint из логов
-              <InputText v-model="endpoint" class="cov-input cov-mono" placeholder="http://host:4001/graphql — пусто: все эндпоинты" />
+              <InputText v-model="endpoint" placeholder="http://host:4001/graphql — пусто: все эндпоинты" />
             </label>
           </div>
         </section>
@@ -232,8 +232,8 @@ async function submit() {
             <span class="cov-step-aside">Выбрано {{ selected.size }} из {{ reports.length }}</span>
           </h2>
           <div class="cov-toolbar">
-            <InputText v-model="query" type="search" class="cov-input" placeholder="Имя отчёта или ID" aria-label="Поиск отчётов" />
-            <PButton unstyled type="button" class="cov-ghost" @click="toggleAll()">Выбрать все</PButton>
+            <InputText v-model="query" type="search" placeholder="Имя отчёта или ID" aria-label="Поиск отчётов" />
+            <PButton type="button" outlined severity="secondary" @click="toggleAll()">Выбрать все</PButton>
           </div>
           <p v-if="!reports.length" class="cov-empty">Нет загруженных отчётов.</p>
           <div v-else class="cov-report-list">
@@ -252,7 +252,7 @@ async function submit() {
         <h2>Итог</h2>
         <label class="cov-label">
           Название
-          <InputText v-model="name" class="cov-input" placeholder="Например, Регресс Claims · октябрь" />
+          <InputText v-model="name" placeholder="Например, Регресс Claims · октябрь" />
         </label>
         <dl>
           <div><dt>Тип</dt><dd>{{ kind === 'rest' ? 'REST · OpenAPI' : 'GraphQL' }}</dd></div>
@@ -261,10 +261,10 @@ async function submit() {
         </dl>
         <p class="cov-hint">Результат сохраняется снимком: новые отчёты и изменения спецификации его не меняют.</p>
         <p v-if="submitError" class="cov-field-error" role="alert">{{ submitError }}</p>
-        <PButton type="submit" class="cov-primary" :disabled="!canSubmit">
+        <PButton type="submit" :disabled="!canSubmit">
           {{ submitting ? 'Считаем…' : 'Рассчитать покрытие' }}
         </PButton>
-        <RouterLink class="cov-ghost" :to="{ name: 'coverage' }">Отмена</RouterLink>
+        <PButton as="router-link" outlined severity="secondary" :to="{ name: 'coverage' }">Отмена</PButton>
       </aside>
     </form>
   </div>

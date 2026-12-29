@@ -58,8 +58,10 @@ const filteredReports = computed(() => {
   <section class="sidebar" :class="{ 'sidebar--collapsed': collapsed }" aria-label="Список отчётов">
     <template v-if="collapsed">
       <PButton
-        unstyled
         type="button"
+        outlined
+        size="small"
+        severity="secondary"
         class="icon-button"
         aria-label="Развернуть список отчётов"
         @click="emit('expand')"
@@ -96,8 +98,10 @@ const filteredReports = computed(() => {
           <InputText v-model="query" type="search" placeholder="Поиск: имя, автор, ID" />
         </label>
         <PButton
-          unstyled
           type="button"
+          outlined
+          size="small"
+          severity="secondary"
           class="icon-button"
           :class="{ 'icon-button--spin': loading }"
           aria-label="Обновить список"
@@ -107,8 +111,10 @@ const filteredReports = computed(() => {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
         </PButton>
         <PButton
-          unstyled
           type="button"
+          outlined
+          size="small"
+          severity="secondary"
           class="icon-button"
           aria-label="Свернуть список отчётов"
           title="Свернуть список"
@@ -146,11 +152,11 @@ const filteredReports = computed(() => {
           </span>
         </div>
         <div class="history-box-actions">
-          <PButton unstyled type="button" class="link-button" @click="emit('downloadHistory')">Скачать</PButton>
-          <label class="link-button">
+          <PButton type="button" text size="small" @click="emit('downloadHistory')">Скачать</PButton>
+          <PButton as="label" text size="small" class="history-upload">
             Загрузить
             <input type="file" accept=".json,.jsonl" @change="emit('uploadHistory', $event)" />
-          </label>
+          </PButton>
         </div>
       </div>
     </template>

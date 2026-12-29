@@ -319,7 +319,7 @@ const s = computed(() => props.result.summary)
   <div ref="shell" class="cov-graph-shell" :class="{ 'is-fullscreen': fullscreen, 'has-detail': selectedType }">
   <div class="cov-graph-layout">
     <aside class="cov-card cov-types" aria-label="Типы">
-      <InputText v-model="query" type="search" class="cov-input" placeholder="Тип или поле" aria-label="Поиск по схеме" />
+      <InputText v-model="query" type="search" placeholder="Тип или поле" aria-label="Поиск по схеме" />
       <label class="cov-check"><Checkbox v-model="showAll" binary />Показать всю схему</label>
       <ul class="cov-type-list">
         <li v-for="type in typeList" :key="type.name">
@@ -353,13 +353,13 @@ const s = computed(() => props.result.summary)
       @wheel.prevent="onWheel"
     >
       <div class="cov-graph-tools">
-        <PButton unstyled type="button" aria-label="Приблизить" @click="zoomBy(1.2)">+</PButton>
-        <PButton unstyled type="button" aria-label="Отдалить" @click="zoomBy(1 / 1.2)">−</PButton>
-        <PButton unstyled type="button" @click="fit()">Вписать</PButton>
+        <PButton outlined severity="secondary" size="small" type="button" aria-label="Приблизить" @click="zoomBy(1.2)">+</PButton>
+        <PButton outlined severity="secondary" size="small" type="button" aria-label="Отдалить" @click="zoomBy(1 / 1.2)">−</PButton>
+        <PButton outlined severity="secondary" size="small" type="button" @click="fit()">Вписать</PButton>
         <PButton
-          unstyled
+          outlined severity="secondary" size="small"
           type="button"
-          class="cov-graph-fullscreen"
+          class="icon-button cov-graph-fullscreen"
           :aria-label="fullscreen ? 'Свернуть' : 'На весь экран'"
           :title="fullscreen ? 'Свернуть (Esc)' : 'На весь экран'"
           :aria-pressed="fullscreen"
@@ -419,7 +419,7 @@ const s = computed(() => props.result.summary)
   <section v-if="selectedType" class="cov-card cov-type-detail" :aria-label="`Тип ${selectedType.name}`">
     <div class="cov-type-detail-head">
       <h2 class="cov-mono">{{ selectedType.name }}</h2>
-      <PButton unstyled type="button" class="cov-type-detail-close" aria-label="Закрыть" title="Закрыть" @click="selectedTypeName = null">
+      <PButton outlined severity="secondary" size="small" class="icon-button" aria-label="Закрыть" title="Закрыть" @click="selectedTypeName = null">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </PButton>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusTag from '../../layout/StatusTag.vue'
 import PButton from 'primevue/button'
 import { formatDate, getReportTitle } from '../../../../utils/reports'
 import type { ProblemRunItem } from './types'
@@ -20,7 +21,7 @@ const emit = defineEmits<{
         <h2 class="panel-title">Проблемные прогоны</h2>
         <p class="panel-hint">Больше всего сбоев и поломок</p>
       </div>
-      <RouterLink class="panel-link" :to="{ name: 'reports' }">Все отчёты →</RouterLink>
+      <PButton as="router-link" text size="small" :to="{ name: 'reports' }">Все отчёты →</PButton>
     </header>
 
     <p v-if="!topProblemRuns.length" class="panel-empty">Проблемных прогонов нет.</p>
@@ -41,8 +42,8 @@ const emit = defineEmits<{
           </span>
         </span>
         <span class="problem-pills">
-          <span class="status-pill status-pill--failed">{{ item.report.stats?.failed ?? 0 }} сбоев</span>
-          <span class="status-pill status-pill--broken">{{ item.report.stats?.broken ?? 0 }} слом.</span>
+          <StatusTag tone="failed">{{ item.report.stats?.failed ?? 0 }} сбоев</StatusTag>
+          <StatusTag tone="broken">{{ item.report.stats?.broken ?? 0 }} слом.</StatusTag>
         </span>
         <strong class="problem-total" :aria-label="`${item.incidents} инцидентов`">{{ item.incidents }}</strong>
       </PButton>

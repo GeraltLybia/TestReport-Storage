@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusTag from '../layout/StatusTag.vue'
 import PButton from 'primevue/button'
 import DateField from '../layout/DateField.vue'
 import InputText from 'primevue/inputtext'
@@ -188,10 +189,10 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
           aria-label="Поиск по тегам"
         />
         <PButton
-          unstyled
           type="button"
-          class="chip"
-          :class="{ 'chip--active': activeTags.length === 0 }"
+          size="small"
+          rounded
+          :outlined="activeTags.length > 0"
           :aria-pressed="activeTags.length === 0"
           @click="activeTags = []"
         >
@@ -200,29 +201,23 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
         <PButton
           v-for="tag in visibleTags"
           :key="tag"
-          unstyled
           type="button"
-          class="chip"
-          :class="{ 'chip--active': activeTags.includes(tag) }"
+          size="small"
+          rounded
+          :outlined="!activeTags.includes(tag)"
           :aria-pressed="activeTags.includes(tag)"
           @click="toggleTag(tag)"
         >
           {{ tag }}
         </PButton>
         <span v-if="tagQuery && !visibleTags.length" class="muted">Ничего не найдено</span>
-        <PButton v-if="hiddenTagsCount" unstyled type="button" class="chip chip--more" @click="tagsExpanded = true">
+        <PButton v-if="hiddenTagsCount" type="button" text size="small" @click="tagsExpanded = true">
           Ещё {{ hiddenTagsCount }}
         </PButton>
-        <PButton
-          v-else-if="tagsExpanded && !tagQuery"
-          unstyled
-          type="button"
-          class="chip chip--more"
-          @click="tagsExpanded = false"
-        >
+        <PButton v-else-if="tagsExpanded && !tagQuery" type="button" text size="small" @click="tagsExpanded = false">
           Свернуть
         </PButton>
-        <PButton v-if="hasActiveFilters" type="button" class="filter-reset" @click="resetFilters()">
+        <PButton v-if="hasActiveFilters" type="button" text size="small" class="filter-reset" @click="resetFilters()">
           Сбросить фильтры
         </PButton>
       </div>
@@ -232,7 +227,7 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
 
     <div v-else-if="dashboardError" class="dashboard-state dashboard-state--error" role="alert">
       <p>{{ dashboardError }}</p>
-      <PButton type="button" class="filter-reset" @click="retryDashboard()">Повторить</PButton>
+      <PButton type="button" text size="small" class="filter-reset" @click="retryDashboard()">Повторить</PButton>
     </div>
 
     <div v-else-if="!filteredRunCount" class="dashboard-state">
@@ -245,7 +240,7 @@ const lastRunLabel = computed(() => trendPoints.value[trendPoints.value.length -
         <article class="kpi">
           <div class="kpi-top">
             <span class="kpi-label">Pass rate</span>
-            <span v-if="incidentRate" class="status-pill status-pill--failed">риск {{ incidentRate }}%</span>
+            <StatusTag v-if="incidentRate" tone="failed">риск {{ incidentRate }}%</StatusTag>
           </div>
           <strong class="kpi-value">{{ passRate }}%</strong>
           <span class="stack-bar" aria-hidden="true">

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StatusTag from '../layout/StatusTag.vue'
+import SelectButton from 'primevue/selectbutton'
 import PButton from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
@@ -536,7 +538,7 @@ onBeforeUnmount(() => {
               {{ context }}<template v-if="draft?.stand"> · {{ draft.stand.name || draft.stand.host }}</template>
             </span>
           </div>
-          <PButton unstyled autofocus type="button" class="icon-button bug-close" aria-label="Закрыть" @click="emit('close')">
+          <PButton autofocus type="button" outlined size="small" severity="secondary" class="icon-button bug-close" aria-label="Закрыть" @click="emit('close')">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </PButton>
         </header>
@@ -570,7 +572,7 @@ onBeforeUnmount(() => {
                   <span class="bug-test-main">
                     <span class="bug-test-title">
                       <span>{{ test.title }}</span>
-                      <span v-if="test.badge" class="change-badge" :class="`change-badge--${test.badge.tone}`">{{ test.badge.label }}</span>
+                      <StatusTag v-if="test.badge" :tone="test.badge.tone" >{{ test.badge.label }}</StatusTag>
                       <span v-if="test.jira" class="jira-chip">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 12l10 10 10-10zm0 5 5 5-5 5-5-5z" /></svg>
                         {{ test.jira.key }}<template v-if="test.jira.status"> · {{ test.jira.status }}</template>
@@ -585,7 +587,7 @@ onBeforeUnmount(() => {
 
             <p v-if="draftError" class="bug-error" role="alert">
               {{ draftError }}
-              <PButton v-if="testId" unstyled type="button" class="link-button" @click="loadDraft(testId)">Повторить</PButton>
+              <PButton v-if="testId" type="button" text size="small" @click="loadDraft(testId)">Повторить</PButton>
             </p>
 
             <template v-if="draft">
@@ -595,11 +597,11 @@ onBeforeUnmount(() => {
                   <h3>Шаги в задаче</h3>
                   <span class="bug-hint">{{ stepsHint }}</span>
                   <div class="bug-tools">
-                    <PButton unstyled type="button" class="bug-tool" title="Шаги теста до падения, без подготовки и повторов" @click="pickFailurePath">
+                    <PButton type="button" outlined severity="secondary" size="small" title="Шаги теста до падения, без подготовки и повторов" @click="pickFailurePath">
                       Путь до падения
                     </PButton>
-                    <PButton unstyled type="button" class="bug-tool" @click="pickAll">Все</PButton>
-                    <PButton unstyled type="button" class="bug-tool" @click="pickNone">Снять все</PButton>
+                    <PButton type="button" outlined severity="secondary" size="small" @click="pickAll">Все</PButton>
+                    <PButton type="button" outlined severity="secondary" size="small" @click="pickNone">Снять все</PButton>
                   </div>
                 </div>
                 <div v-if="rows.length" class="bug-steps">
@@ -663,11 +665,10 @@ onBeforeUnmount(() => {
                     {{ logAttachments.map((item) => item.name).join(', ') }} · {{ formatSize(logAttachments.reduce((sum, item) => sum + (item.size ?? 0), 0)) }}
                   </span>
                 </div>
-                <div class="bug-seg" role="group" aria-label="Лог в описании">
-                  <PButton unstyled type="button" :aria-pressed="logMode === 'calls'" @click="logMode = 'calls'">Запросы шагов</PButton>
-                  <PButton unstyled type="button" :aria-pressed="logMode === 'full'" @click="logMode = 'full'">Полный лог</PButton>
-                  <PButton unstyled type="button" :aria-pressed="logMode === 'none'" @click="logMode = 'none'">Без лога</PButton>
-                </div>
+                <SelectButton
+                  v-model="logMode" class="bug-seg" size="small" :allow-empty="false"
+                  aria-label="Лог в описании" :options="[{value:'calls',label:'Запросы шагов'}, {value:'full',label:'Полный лог'}, {value:'none',label:'Без лога'}]" option-label="label" option-value="value"
+                />
                 <p class="bug-hint">{{ logHint }}</p>
                 <div v-if="draft.attachments.length" class="bug-files">
                   <label v-for="item in draft.attachments" :key="item.id" class="bug-file">
@@ -703,7 +704,7 @@ onBeforeUnmount(() => {
                 </div>
                 <label class="bug-field bug-field--wide">
                   <span class="bug-label">Заголовок *</span>
-                  <InputText v-model="summary" class="bug-input" maxlength="255" :disabled="mode.type === 'comment'" />
+                  <InputText v-model="summary" maxlength="255" :disabled="mode.type === 'comment'" />
                 </label>
                 <label v-if="hasField('priority')" class="bug-field">
                   <span class="bug-label">Приоритет{{ requiredField('priority') ? ' *' : '' }}</span>
@@ -713,7 +714,7 @@ onBeforeUnmount(() => {
                 </label>
                 <label v-if="hasField('assignee')" class="bug-field">
                   <span class="bug-label">Исполнитель{{ requiredField('assignee') ? ' *' : '' }}</span>
-                  <InputText v-model="assignee" class="bug-input" placeholder="Не назначен" :disabled="mode.type === 'comment'" />
+                  <InputText v-model="assignee" placeholder="Не назначен" :disabled="mode.type === 'comment'" />
                   <span v-if="assigneeMissing" class="bug-field-note tone-broken">{{ assigneeMissing }}</span>
                   <span v-else-if="assigneeHint" class="bug-field-note">{{ assigneeHint }}</span>
                 </label>
@@ -757,7 +758,7 @@ onBeforeUnmount(() => {
                 />
               </div>
               <p v-if="metaError" class="bug-field-note tone-failed">
-                {{ metaError }} <PButton unstyled type="button" class="bug-tool" @click="loadMeta">Повторить загрузку полей</PButton>
+                {{ metaError }} <PButton type="button" outlined severity="secondary" size="small" @click="loadMeta">Повторить загрузку полей</PButton>
               </p>
             </section>
 
@@ -767,7 +768,7 @@ onBeforeUnmount(() => {
                   <b>Повторное падение уйдёт комментарием в {{ mode.key }}</b>
                   <span>Шаги, ошибка, запросы и выбранные вложения — без новой задачи.</span>
                   <span class="bug-banner-actions">
-                    <PButton unstyled type="button" class="bug-tool" @click="createInstead">Создать новую задачу</PButton>
+                    <PButton type="button" outlined severity="secondary" size="small" @click="createInstead">Создать новую задачу</PButton>
                   </span>
                 </div>
               </div>
@@ -791,10 +792,10 @@ onBeforeUnmount(() => {
                     Можно добавить в неё комментарий с новым прогоном вместо дубля.
                   </span>
                   <span class="bug-banner-actions">
-                    <PButton unstyled type="button" class="bug-tool bug-tool--strong" @click="commentInto(duplicate.link.key)">
+                    <PButton type="button" outlined severity="secondary" size="small" @click="commentInto(duplicate.link.key)">
                       Комментарий в {{ duplicate.link.key }}
                     </PButton>
-                    <PButton unstyled type="button" class="bug-tool" @click="duplicateDismissed = true">Всё равно создать новую</PButton>
+                    <PButton type="button" outlined severity="secondary" size="small" @click="duplicateDismissed = true">Всё равно создать новую</PButton>
                   </span>
                 </div>
               </div>
@@ -803,10 +804,10 @@ onBeforeUnmount(() => {
               <div class="bug-description">
                 <div class="bug-description-bar">
                   <b>{{ mode.type === 'comment' ? 'Комментарий' : 'Описание' }}</b>
-                  <div class="bug-seg">
-                    <PButton unstyled type="button" :aria-pressed="tab === 'preview'" @click="tab = 'preview'">Предпросмотр</PButton>
-                    <PButton unstyled type="button" :aria-pressed="tab === 'wiki'" @click="tab = 'wiki'">Разметка Jira</PButton>
-                  </div>
+                  <SelectButton
+                    v-model="tab" class="bug-seg" size="small" :allow-empty="false"
+                    aria-label="Формат описания" :options="[{value:'preview',label:'Предпросмотр'}, {value:'wiki',label:'Разметка Jira'}]" option-label="label" option-value="value"
+                  />
                 </div>
                 <div v-if="tab === 'preview'" class="bug-preview">
                   <h4>Шаги воспроизведения</h4>
@@ -840,7 +841,7 @@ onBeforeUnmount(() => {
                     <Textarea
                       id="bug-expected"
                       v-model="expected"
-                      class="bug-input bug-textarea"
+                      class="bug-textarea"
                       rows="2"
                       placeholder="Заказ в статусе «paid» отменяется: PATCH /status → 200"
                       :aria-invalid="!!expectedError"
@@ -888,10 +889,9 @@ onBeforeUnmount(() => {
         <footer class="bug-footer">
           <span class="bug-hint bug-footer-hint">{{ footerHint }}</span>
           <p v-if="submitError" class="bug-error bug-footer-error" role="alert">{{ submitError }}</p>
-          <PButton type="button" class="bug-btn" :disabled="submitting" @click="emit('close')">Отмена</PButton>
+          <PButton type="button" outlined severity="secondary" :disabled="submitting" @click="emit('close')">Отмена</PButton>
           <PButton
             type="button"
-            class="bug-btn bug-btn--primary"
             :disabled="!draft || submitting"
             :aria-busy="submitting"
             @click="submit"

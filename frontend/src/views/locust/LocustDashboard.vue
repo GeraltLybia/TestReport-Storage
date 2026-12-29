@@ -152,7 +152,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
           <p>История прогонов стенда · выбрано {{ runs.length }} из {{ data?.indexed ?? 0 }}</p>
         </div>
         <div class="actions">
-          <PButton severity="secondary" class="filter-reset" :disabled="loading" @click="revision++">Обновить</PButton
+          <PButton text size="small" class="filter-reset" :disabled="loading" @click="revision++">Обновить</PButton
           ><RouterLink to="/locust/reports">Отчёты ↗</RouterLink>
         </div>
       </header>
@@ -215,7 +215,13 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             <label for="locust-to">Конец периода</label>
             <DateField v-model="to" input-id="locust-to" label="Конец периода" :min="from" />
           </div>
-          <PButton v-if="host || userClass || task || endpoint || from || to" class="filter-reset" @click="reset">
+          <PButton
+            v-if="host || userClass || task || endpoint || from || to"
+            text
+            size="small"
+            class="filter-reset"
+            @click="reset"
+          >
             Сбросить фильтры
           </PButton>
         </div>
@@ -312,7 +318,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                   <span v-else>HTML удалён</span>
                 </span>
               </div>
-              <PButton severity="secondary" class="filter-reset" @click="swapRuns">⇄ Поменять местами</PButton>
+              <PButton text size="small" class="filter-reset" @click="swapRuns">⇄ Поменять местами</PButton>
             </div>
             <DataTable
               :value="comparison"
@@ -354,8 +360,8 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             <Column header="Операция">
               <template #body="{ data: g }">
                 <PButton
-                  unstyled
                   type="button"
+                  link
                   class="operation"
                   title="Показать динамику эндпоинта"
                   @click="endpoint = { method: g.method, name: g.name }"
@@ -485,18 +491,6 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
   font: 0.92rem var(--font-mono);
 }
 .metrics-table {
-  --p-datatable-border-color: var(--border);
-  --p-datatable-header-cell-background: var(--surface-2);
-  --p-datatable-header-cell-color: var(--text-2);
-  --p-datatable-header-cell-selected-background: var(--accent-soft);
-  --p-datatable-header-cell-selected-color: var(--accent-strong);
-  --p-datatable-header-cell-focus-ring-color: var(--accent);
-  --p-datatable-sort-icon-color: var(--accent-strong);
-  --p-datatable-sort-icon-active-color: var(--accent-strong);
-  --p-datatable-row-background: var(--surface);
-  --p-datatable-row-color: var(--text);
-  --p-datatable-header-cell-padding: 0.75rem 0.6rem;
-  --p-datatable-body-cell-padding: 0.75rem 0.6rem;
   font-size: 0.84rem;
   white-space: nowrap;
 }
@@ -516,15 +510,10 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
   background: var(--row-selected);
 }
 .operation {
-  background: none;
-  border: none;
   padding: 0;
-  cursor: pointer;
-  font: inherit;
-  color: var(--accent-strong);
-}
-.operation:hover {
-  text-decoration: underline;
+  text-align: left;
+  font-size: inherit;
+  overflow-wrap: anywhere;
 }
 @media (min-width: 760px) {
   .filters-grid {
@@ -548,13 +537,6 @@ a:hover {
   gap: 0.5rem;
   align-items: center;
   font-size: 0.85rem;
-}
-.p-selectbutton {
-  flex-wrap: wrap;
-  --p-togglebutton-background: var(--surface-2);
-  --p-togglebutton-color: var(--text-2);
-  --p-togglebutton-checked-color: var(--accent-strong);
-  --p-togglebutton-content-checked-background: var(--accent-soft);
 }
 .chart {
   display: flex;

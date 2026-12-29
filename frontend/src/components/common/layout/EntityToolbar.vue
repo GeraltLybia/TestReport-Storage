@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusTag from './StatusTag.vue'
 import PButton from 'primevue/button'
 import Menu from 'primevue/menu'
 import Popover from 'primevue/popover'
@@ -65,7 +66,7 @@ watch(() => props.resetKey, close)
       <h2 v-if="dateTime" class="toolbar-title-date">{{ dateTime }}</h2>
       <h2 v-else class="toolbar-title-text">{{ title }}</h2>
       <span v-if="user" class="toolbar-title-user">{{ user }}</span>
-      <span class="status-pill" :class="`status-pill--${tone}`">{{ status }}</span>
+      <StatusTag :tone="tone">{{ status }}</StatusTag>
     </div>
 
     <div class="toolbar-summary">
@@ -81,8 +82,10 @@ watch(() => props.resetKey, close)
       <div class="toolbar-actions">
         <slot name="actions" />
         <PButton
-          unstyled
           type="button"
+          outlined
+          size="small"
+          severity="secondary"
           class="icon-button"
           aria-label="Подробнее"
           title="Подробнее"
@@ -96,14 +99,28 @@ watch(() => props.resetKey, close)
           </svg>
         </PButton>
         <template v-if="link">
-          <RouterLink v-if="link.to" class="icon-button" :to="link.to" :aria-label="link.label" :title="link.label">
+          <PButton
+            v-if="link.to"
+            as="router-link"
+            outlined
+            size="small"
+            severity="secondary"
+            class="icon-button"
+            :to="link.to"
+            :aria-label="link.label"
+            :title="link.label"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M14 4h6v6M20 4l-9 9" />
               <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
             </svg>
-          </RouterLink>
-          <a
+          </PButton>
+          <PButton
             v-else-if="link.href"
+            as="a"
+            outlined
+            size="small"
+            severity="secondary"
             class="icon-button"
             :href="link.href"
             target="_blank"
@@ -115,12 +132,14 @@ watch(() => props.resetKey, close)
               <path d="M14 4h6v6M20 4l-9 9" />
               <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
             </svg>
-          </a>
+          </PButton>
         </template>
         <PButton
           v-if="menu?.length"
-          unstyled
           type="button"
+          outlined
+          size="small"
+          severity="secondary"
           class="icon-button"
           aria-label="Ещё действия"
           :title="menu.map((item) => item.label).join(', ')"

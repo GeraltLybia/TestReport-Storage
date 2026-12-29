@@ -67,10 +67,10 @@ onBeforeUnmount(pause)
         <span v-for="warning in event.result.warnings" :key="warning" class="bug-toast-warning">{{ warning }}</span>
         <span class="bug-toast-actions">
           <a :href="event.result.url" target="_blank" rel="noopener">Открыть в Jira ↗</a>
-          <PButton unstyled type="button" @click="copyKey">{{ copied ? 'Скопировано' : 'Скопировать ключ' }}</PButton>
+          <PButton text size="small" @click="copyKey">{{ copied ? 'Скопировано' : 'Скопировать ключ' }}</PButton>
         </span>
       </div>
-      <PButton unstyled type="button" class="bug-toast-close" aria-label="Закрыть" @click="emit('close')">×</PButton>
+      <PButton text severity="secondary" size="small" class="icon-button" aria-label="Закрыть" @click="emit('close')">×</PButton>
     </div>
   </Teleport>
 </template>
@@ -150,22 +150,6 @@ onBeforeUnmount(pause)
 .bug-toast-actions a {
   color: var(--accent-strong);
   text-decoration: none;
-}
-
-.bug-toast-actions button,
-.bug-toast-close {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-2);
-  font: inherit;
-  cursor: pointer;
-}
-
-.bug-toast-close {
-  font-size: 1.1rem;
-  line-height: 1;
-  color: var(--text-3);
 }
 
 @keyframes bug-toast-in {

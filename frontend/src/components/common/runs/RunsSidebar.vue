@@ -78,7 +78,7 @@ const rows = computed(() => props.items.map((run) => ({ run, ...describe(run) })
 
     <div v-if="error" class="sidebar-empty" role="alert">
       <p>{{ error }}</p>
-      <PButton unstyled type="button" class="link-button" @click="emit('retry')">Повторить</PButton>
+      <PButton type="button" text size="small" @click="emit('retry')">Повторить</PButton>
     </div>
     <p v-else-if="!items.length && !loading" class="sidebar-empty">
       {{ search || status !== 'all' ? 'Ничего не найдено.' : 'История пуста — загрузите history.jsonl.' }}
@@ -119,9 +119,8 @@ const rows = computed(() => props.items.map((run) => ({ run, ...describe(run) })
 
     <PButton
       v-if="items.length < total"
-      unstyled
-      type="button"
-      class="load-more"
+      outlined
+      size="small"
       :disabled="loading"
       @click="emit('loadMore')"
     >
@@ -132,21 +131,3 @@ const rows = computed(() => props.items.map((run) => ({ run, ...describe(run) })
 
 <style scoped src="../../../assets/style/components/reports/ReportsSidebar.css"></style>
 <style scoped src="../../../assets/style/components/reports/ReportListItem.css"></style>
-<style scoped>
-.load-more {
-  min-height: 2.5rem;
-  border: 1px dashed var(--border-strong);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--accent-strong);
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.load-more:disabled {
-  color: var(--text-3);
-  cursor: progress;
-}
-</style>
