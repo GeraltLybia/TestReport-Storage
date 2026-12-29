@@ -131,3 +131,60 @@ class HistoryRun(Dashboard):
     model_config = ConfigDict(json_schema_extra={"example": {**_DETAIL, "has_html": True}})
 
     has_html: bool = Field(description="Доступен оригинал для просмотра и скачивания")
+
+
+class RunPoint(BaseModel):
+    id: str
+    name: str
+    host: str | None
+    locustfile: str
+    start_time: datetime
+    end_time: datetime
+    has_html: bool
+    num_requests: int
+    rate: float | None = Field(description="Доля ошибок в процентах")
+    total_rps: float
+    peak_users: int | None
+    p95: float | None
+    p99: float | None
+
+
+class LocustTotals(BaseModel):
+    num_requests: int
+    num_failures: int
+    avg: float | None = Field(description="Среднее время ответа в мс с учётом количества запросов")
+    rate: float | None = Field(description="Доля ошибок в процентах, null при отсутствии запросов")
+
+
+class OperationTotals(LocustTotals):
+    host: str | None
+    locustfile: str
+    method: str
+    name: str
+    count: int
+    p95: float | None = Field(description="P95 последнего запуска в мс")
+    delta: float | None = Field(description="Изменение P95 относительно предыдущего запуска в мс")
+
+
+class IssueTotals(BaseModel):
+    message: str
+    runs: int
+    count: int
+
+
+class LocustAnalytics(BaseModel):
+    indexed: int = Field(description="Число прогонов до фильтрации")
+    hosts: list[str]
+    files: list[str]
+    total: LocustTotals
+    failed_runs: int
+    peak_rps: float | None
+    peak_users: int | None
+    runs: list[RunPoint] = Field(description="Данные графика и таблицы от новых прогонов к старым")
+    operations: list[OperationTotals]
+    issues: list[IssueTotals]
+
+
+class IndexStatus(BaseModel):
+    indexed: int = Field(description="Количество прогонов после пересборки", examples=[42])
+    limit: int = Field(description="Текущий APP_LOCUST_MAX_INDEXED_RUNS", examples=[1000])

@@ -33,6 +33,8 @@ class Settings:
     max_history_file_size_bytes: int
     max_upload_size_bytes: int
     max_indexed_runs: int
+    locust_max_reports: int = 10
+    locust_max_indexed_runs: int = 1000
     cors_origins: list[str] = field(default_factory=list)
     api_title: str = "TestReport Storage API"
 
@@ -66,6 +68,8 @@ def get_settings() -> Settings:
         max_history_file_size_bytes=max_history_size_mb * 1024 * 1024,
         max_upload_size_bytes=max_upload_size_mb * 1024 * 1024,
         max_indexed_runs=max_indexed_runs,
+        locust_max_reports=_parse_positive_int("APP_LOCUST_MAX_REPORTS", 10),
+        locust_max_indexed_runs=_parse_positive_int("APP_LOCUST_MAX_INDEXED_RUNS", 1000),
         cors_origins=cors_origins,
     )
     logger.info(

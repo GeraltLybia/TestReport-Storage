@@ -115,8 +115,9 @@ def create_app() -> FastAPI:
             "name": "locust",
             "description": (
                 "Загрузите HTML через `POST /api/locust/reports/upload` на экземпляр нужного стенда. "
-                "Для списка оригиналов используйте `GET /api/locust/reports`, для аналитики всех прогонов "
-                "— `GET /api/locust/reports/history`. Лимит `APP_MAX_REPORTS` применяется отдельно от Allure."
+                "Для списка оригиналов используйте `GET /api/locust/reports`, для аналитики "
+                "— `GET /api/locust/reports/dashboard`. Лимит HTML задаёт `APP_LOCUST_MAX_REPORTS` (10), "
+                "глубину индекса — `APP_LOCUST_MAX_INDEXED_RUNS` (1000). Лимиты Allure независимы."
             ),
         },
         {

@@ -12,6 +12,8 @@ class StorageContext:
     max_history_file_size_bytes: int
     max_upload_size_bytes: int
     max_indexed_runs: int
+    locust_max_reports: int = 10
+    locust_max_indexed_runs: int = 1000
 
     def ensure_directories(self) -> None:
         self.reports_folder.mkdir(parents=True, exist_ok=True)

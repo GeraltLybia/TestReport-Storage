@@ -25,11 +25,42 @@ export interface LocustReport {
   peak_rps: number | null
 }
 
-export interface LocustRun extends LocustReport {
+export interface LocustRun
+  extends
+    Pick<LocustReport, 'id' | 'name' | 'host' | 'locustfile' | 'start_time' | 'end_time' | 'peak_users'>,
+    Pick<Stats, 'num_requests' | 'total_rps' | 'p95' | 'p99'> {
   has_html: boolean
-  requests: Stats[]
-  failures: { method: string; name: string; error: string; occurrences: number }[]
-  exceptions: { msg: string; count: number }[]
+  rate: number | null
+}
+
+interface Totals {
+  num_requests: number
+  num_failures: number
+  rate: number | null
+  avg: number | null
+}
+
+interface Operation extends Totals {
+  host: string | null
+  locustfile: string
+  name: string
+  method: string
+  count: number
+  p95: number | null
+  delta: number | null
+}
+
+export interface LocustAnalytics {
+  indexed: number
+  hosts: string[]
+  files: string[]
+  total: Totals
+  failed_runs: number
+  peak_rps: number | null
+  peak_users: number | null
+  runs: LocustRun[]
+  operations: Operation[]
+  issues: { message: string; runs: number; count: number }[]
 }
 
 export const locustUrl = (path = '') => apiUrl('/api/locust/reports' + path)
@@ -41,7 +72,9 @@ async function request<T>(path = '', options?: RequestInit): Promise<T> {
 }
 
 export const listLocust = () => request<LocustReport[]>()
-export const loadLocustHistory = () => request<LocustRun[]>('/history')
+export function loadLocustDashboard(params: URLSearchParams, signal: AbortSignal) {
+  return request<LocustAnalytics>('/dashboard?' + params.toString(), { signal })
+}
 export const deleteLocust = (id: string) => request('/' + id, { method: 'DELETE' })
 export function uploadLocust(file: File) {
   const body = new FormData()

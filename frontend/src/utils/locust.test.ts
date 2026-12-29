@@ -1,55 +1,18 @@
 import { expect, it } from 'vitest'
-import type { LocustRun, Stats } from '../api/locust'
-import { summarize, operations, issues } from './locust'
+import { dashboardQuery, percent } from './locust'
 
-const stats: Stats = {
-  name: '/test',
-  method: 'GET',
-  num_requests: 10,
-  num_failures: 2,
-  avg_response_time: 100,
-  p95: 120,
-  p99: 150,
-  total_rps: 3,
-}
-function run(id: string, host: string, p95: number): LocustRun {
-  return {
-    id,
-    host,
-    locustfile: 'test.py',
-    name: 'test.html',
-    size: 1,
-    created_at: '',
-    start_time: '2026-01-0' + id,
-    end_time: '',
-    peak_users: null,
-    peak_rps: null,
-    total: stats,
-    requests: [{ ...stats, p95 }],
-    failures: [],
-    exceptions: [{ msg: 'timeout', count: 4 }],
-    has_html: false,
-  }
-}
-it('weights time and error rate by requests and handles empty data', () => {
-  expect(summarize([stats, { ...stats, num_requests: 90, num_failures: 0, avg_response_time: 10 }])).toMatchObject({
-    avg: 19,
-    rate: 2,
-    num_requests: 100,
-  })
-  expect(summarize([])).toMatchObject({ avg: null, rate: null })
+it('omits empty dashboard filters', () => {
+  expect(dashboardQuery('', '', '', '').toString()).toBe('')
 })
-it('compares matching operations chronologically, including archived runs', () => {
-  const rows = operations([run('1', 'a', 60), run('3', 'b', 40), run('2', 'a', 80)])
-  expect(rows.map((r) => [r.count, r.delta])).toEqual([
-    [2, 20],
-    [1, null],
-  ])
+it('sends an exclusive next local midnight and encodes the host and scenario', () => {
+  const host = 'https://example.test:9000'
+  const file = 'test & load.py'
+  const params = new URLSearchParams(dashboardQuery(host, file, '2026-03-28', '2026-03-29').toString())
+  expect(params.get('start_from')).toBe(new Date(2026, 2, 28).toISOString())
+  expect(params.get('start_before')).toBe(new Date(2026, 2, 30).toISOString())
+  expect(params.get('host')).toBe(host)
+  expect(params.get('locustfile')).toBe(file)
 })
-it('counts distinct runs and total occurrences separately', () => {
-  const a = run('1', 'a', 40)
-  a.exceptions.push({ msg: 'timeout', count: 2 })
-  const result = issues([a, run('2', 'b', 60)])
-  expect(result[0]?.ids.size).toBe(2)
-  expect(result[0]?.count).toBe(10)
+it('distinguishes missing, zero and small nonzero error rates', () => {
+  expect([null, 0, 0.001].map(percent)).toEqual(['—', '0%', '<0,01%'])
 })

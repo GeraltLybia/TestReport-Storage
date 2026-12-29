@@ -1,73 +1,58 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { loadLocustHistory, type LocustRun } from '../../api/locust'
+import { computed, ref, watch } from 'vue'
+import { loadLocustDashboard, type LocustAnalytics, type LocustRun } from '../../api/locust'
 import { formatDate, formatDuration } from '../../utils/reports'
-import { errorRate, fmt, issues, operations, percent, summarize } from '../../utils/locust'
+import { dashboardQuery, fmt, percent } from '../../utils/locust'
 
-const history = ref<LocustRun[]>([])
+const data = ref<LocustAnalytics>()
 const loading = ref(false)
 const error = ref('')
 const host = ref('')
 const file = ref('')
 const from = ref('')
 const to = ref('')
-const allHosts = computed(() => [...new Set(history.value.map((r) => r.host || 'Не указан'))])
-const files = computed(() => [...new Set(history.value.map((r) => r.locustfile))])
+const revision = ref(0)
 function reset() {
   host.value = file.value = from.value = to.value = ''
 }
-async function refresh() {
-  loading.value = true
-  error.value = ''
-  try {
-    history.value = await loadLocustHistory()
-  } catch (e) {
-    error.value = e instanceof Error ? e.message : String(e)
-  } finally {
-    loading.value = false
-  }
-}
-onMounted(refresh)
-const runs = computed(() =>
-  history.value.filter((r) => {
-    const date = new Date(r.start_time)
-    const day = [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, '0'),
-      String(date.getDate()).padStart(2, '0'),
-    ].join('-')
-    return (
-      (!host.value || (r.host || 'Не указан') === host.value) &&
-      (!file.value || file.value === r.locustfile) &&
-      (!from.value || day >= from.value) &&
-      (!to.value || day <= to.value)
-    )
-  }),
+
+watch(
+  [host, file, from, to, revision],
+  async (_, __, onCleanup) => {
+    const controller = new AbortController()
+    onCleanup(() => controller.abort())
+    loading.value = true
+    error.value = ''
+    try {
+      const params = dashboardQuery(host.value, file.value, from.value, to.value)
+      const result = await loadLocustDashboard(params, controller.signal)
+      if (!controller.signal.aborted) data.value = result
+    } catch (e) {
+      if (!controller.signal.aborted) error.value = e instanceof Error ? e.message : String(e)
+    } finally {
+      if (!controller.signal.aborted) loading.value = false
+    }
+  },
+  { immediate: true },
 )
-const groups = computed(() => operations(runs.value))
-const problems = computed(() => issues(runs.value))
+
+const runs = computed(() => data.value?.runs ?? [])
 const metrics = computed(() => {
-  const rows = runs.value
-  const total = summarize(rows.map((r) => r.total))
-  const peaks = rows.flatMap((r) => (r.peak_rps == null ? [] : [r.peak_rps]))
-  const users = rows.flatMap((r) => (r.peak_users == null ? [] : [r.peak_users]))
+  if (!data.value) return []
+  const { total, failed_runs, peak_rps, peak_users } = data.value
   return [
-    ['Прогоны', fmt(rows.length), 'С ошибками · ' + rows.filter((r) => r.total.num_failures).length],
+    ['Прогоны', fmt(runs.value.length), 'С ошибками · ' + fmt(failed_runs)],
     ['Запросы', fmt(total.num_requests), 'Ошибки · ' + fmt(total.num_failures)],
     ['Доля ошибок', percent(total.rate), 'От всех запросов'],
     ['Среднее время', fmt(total.avg), 'мс на запрос'],
-    [
-      'Пиковый RPS',
-      peaks.length ? fmt(Math.max(...peaks)) : '—',
-      'Пик пользователей · ' + (users.length ? fmt(Math.max(...users)) : '—'),
-    ],
+    ['Пиковый RPS', fmt(peak_rps), 'Пик пользователей · ' + fmt(peak_users)],
   ]
 })
 const options = [
-  { label: 'Средний RPS', value: (r: LocustRun) => r.total.total_rps },
-  { label: 'P95, мс', value: (r: LocustRun) => r.total.p95 },
-  { label: 'P99, мс', value: (r: LocustRun) => r.total.p99 },
-  { label: 'Ошибки, %', value: (r: LocustRun) => errorRate(r.total) },
+  { label: 'Средний RPS', value: (r: LocustRun) => r.total_rps },
+  { label: 'P95, мс', value: (r: LocustRun) => r.p95 },
+  { label: 'P99, мс', value: (r: LocustRun) => r.p99 },
+  { label: 'Ошибки, %', value: (r: LocustRun) => r.rate },
   { label: 'Пик пользователей', value: (r: LocustRun) => r.peak_users },
 ]
 const metric = ref(0)
@@ -94,20 +79,20 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
         <div class="dashboard-copy">
           <span class="dashboard-eyebrow">Locust</span>
           <h1>Нагрузка и производительность</h1>
-          <p>История прогонов стенда · выбрано {{ runs.length }} из {{ history.length }}</p>
+          <p>История прогонов стенда · выбрано {{ runs.length }} из {{ data?.indexed ?? 0 }}</p>
         </div>
         <div class="actions">
-          <button class="filter-reset" :disabled="loading" @click="refresh">Обновить</button
+          <button class="filter-reset" :disabled="loading" @click="revision++">Обновить</button
           ><RouterLink to="/locust/reports">Отчёты ↗</RouterLink>
         </div>
       </header>
-      <section v-if="history.length" class="dashboard-filters">
+      <section v-if="data?.indexed" class="dashboard-filters">
         <div class="filters-grid">
           <label class="filter-field"
             >Хост<span class="select-wrap"
               ><select v-model="host">
                 <option value="">Все хосты</option>
-                <option v-for="h in allHosts" :key="h">{{ h }}</option>
+                <option v-for="h in data.hosts" :key="h">{{ h }}</option>
               </select></span
             ></label
           >
@@ -115,7 +100,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             >Сценарий<span class="select-wrap"
               ><select v-model="file">
                 <option value="">Все сценарии</option>
-                <option v-for="f in files" :key="f">{{ f }}</option>
+                <option v-for="f in data.files" :key="f">{{ f }}</option>
               </select></span
             ></label
           >
@@ -130,9 +115,9 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
       </section>
       <p v-if="error" class="dashboard-state dashboard-state--error" role="alert">{{ error }}</p>
       <p v-else-if="loading" class="dashboard-state">Загрузка истории…</p>
-      <p v-else-if="!runs.length" class="dashboard-state">
+      <p v-else-if="!data || !runs.length" class="dashboard-state">
         {{
-          history.length
+          data?.indexed
             ? 'За выбранный период с этими фильтрами нет прогонов.'
             : 'Загрузите первый HTML в разделе «Отчёты».'
         }}
@@ -194,17 +179,16 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="g in groups" :key="g.key">
+                <tr v-for="(g, i) in data.operations" :key="i">
                   <td>
-                    {{ g.stats.method }} {{ g.stats.name
-                    }}<small>{{ g.run.host || 'Не указан' }} · {{ g.run.locustfile }}</small>
+                    {{ g.method }} {{ g.name }}<small>{{ g.host || 'Не указан' }} · {{ g.locustfile }}</small>
                   </td>
                   <td>{{ g.count }}</td>
                   <td>{{ fmt(g.num_requests) }}</td>
                   <td>{{ fmt(g.num_failures) }}</td>
                   <td>{{ percent(g.rate) }}</td>
                   <td>{{ fmt(g.avg) }}</td>
-                  <td>{{ fmt(g.stats.p95) }}</td>
+                  <td>{{ fmt(g.p95) }}</td>
                   <td :class="g.delta == null || g.delta === 0 ? '' : g.delta > 0 ? 'worse' : 'better'">
                     {{ g.delta !== null && g.delta > 0 ? '+' : '' }}{{ fmt(g.delta) }}
                   </td>
@@ -217,7 +201,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             что данных для сравнения нет.</span
           >
         </section>
-        <section v-if="problems.length" class="panel">
+        <section v-if="data.issues.length" class="panel">
           <h2 class="panel-title">Ошибки и исключения по частоте</h2>
           <div class="scroll">
             <table>
@@ -229,9 +213,9 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="p in problems" :key="p.message">
+                <tr v-for="p in data.issues" :key="p.message">
                   <td class="message">{{ p.message }}</td>
-                  <td>{{ p.ids.size }} / {{ runs.length }}</td>
+                  <td>{{ p.runs }} / {{ runs.length }}</td>
                   <td>{{ fmt(p.count) }}</td>
                 </tr>
               </tbody>
@@ -265,11 +249,11 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                     {{ r.host || 'Не указан' }}<small>{{ r.locustfile }}</small>
                   </td>
                   <td>{{ formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time)) }}</td>
-                  <td>{{ fmt(r.total.num_requests) }}</td>
-                  <td>{{ percent(errorRate(r.total)) }}</td>
-                  <td>{{ fmt(r.total.total_rps) }}</td>
-                  <td>{{ fmt(r.total.p95) }}</td>
-                  <td>{{ fmt(r.total.p99) }}</td>
+                  <td>{{ fmt(r.num_requests) }}</td>
+                  <td>{{ percent(r.rate) }}</td>
+                  <td>{{ fmt(r.total_rps) }}</td>
+                  <td>{{ fmt(r.p95) }}</td>
+                  <td>{{ fmt(r.p99) }}</td>
                 </tr>
               </tbody>
             </table>

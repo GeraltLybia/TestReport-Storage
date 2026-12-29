@@ -98,9 +98,9 @@ Frontend dev server: `http://localhost:5173`
 
 Upload the output of `--html report.html` to the service on the target test environment.
 Supported standalone HTML files contain JSON in `window.templateArgs` and an `Aggregated` row.
-Originals and summaries live in `APP_STORAGE_ROOT/locust`. Each report type retains its own
-`APP_MAX_REPORTS` most recent uploads. Both `APP_MAX_UPLOAD_SIZE_MB` and the nginx 100 MB request limit apply.
-The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboard aggregates all
+Originals and summaries live in `APP_STORAGE_ROOT/locust`. Locust keeps the
+`APP_LOCUST_MAX_REPORTS` most recent HTML uploads. Both `APP_MAX_UPLOAD_SIZE_MB` and the nginx 100 MB request limit apply.
+The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboard aggregates indexed
 runs and filters by host, script and date. Automatic HTML eviction keeps metrics in `locust/history`.
 Explicit deletion removes the report and its metrics.
 
@@ -131,14 +131,36 @@ curl -fsS "$API/history" | jq 'map({start_time, host, has_html, rps: .total.tota
 | --- | --- |
 | `POST /upload` | Send one multipart field `file`. HTTP 200 returns `id`, `message` and `report` |
 | `GET` without suffix | Available reports by upload time, newest first |
-| `GET /history` | All runs by start time, newest first. Archived runs have `has_html=false` |
+| `GET /dashboard` | Server-side aggregates for the selected runs |
+| `POST /rebuild-index` | Rebuild the index without a request body. Returns `indexed` and `limit` |
+| `GET /history` | Detailed indexed runs by start time, newest first. Archived runs have `has_html=false` |
 | `GET /{report_id}/dashboard` | Totals, requests, failures and exceptions for one available report |
 | `GET /{report_id}/view` | Sandboxed HTML preview |
 | `GET /{report_id}/download` | Unmodified original as `application/octet-stream` |
 | `DELETE /{report_id}` | Delete the original and its metrics, returning `message` |
 
 **Errors.** Check the HTML export and its `Aggregated` row for 400, the UUID and `has_html` for 404, both proxy and backend limits for 413, and the multipart field name or UUID syntax for 422.
-The `locust/history` metrics archive is independent of `APP_MAX_REPORTS`. Include the entire `locust` directory in backups.
+
+### Index and server-side analytics
+
+The backend builds `APP_STORAGE_ROOT/locust_history_index.json` on first history or dashboard access or when reports change. Existing `locust/<id>/dashboard.json` and `locust/history/*.json` files are sufficient for migration. Each upload adds the new run, updates `has_html` for rotated reports and atomically replaces the index file. Existing reports are not parsed again.
+
+The service caches the index in memory and rebuilds it when missing, invalid, outdated or resized. Deleting a run from a full index triggers backfill. HTML retention uses upload time, while the index selects the latest runs by test start time. An old test uploaded today may appear only in the report viewer. Archived metrics have no automatic disk limit. Back up the entire `locust` directory.
+
+The UI calls `GET /api/locust/reports/dashboard`. The backend returns `total`, compact chart points in `runs`, operation aggregates in `operations` and grouped errors in `issues`. The fields `indexed`, `hosts` and `files` describe the unfiltered index. Use `/history` for per-run details.
+
+All filters are optional. Match `host` and `locustfile` exactly. Supply timezone-aware start times with an inclusive `start_from` and exclusive `start_before`. The UI converts local calendar days to UTC.
+
+```bash
+API="${REPORT_STORAGE_URL:-http://localhost:8080}/api/locust/reports"
+curl -fsSG "$API/dashboard" \
+  --data-urlencode 'host=https://stand.example.org' \
+  --data-urlencode 'locustfile=locustfile.py' \
+  --data-urlencode 'start_from=2026-04-01T00:00:00Z' \
+  --data-urlencode 'start_before=2026-05-01T00:00:00Z'
+```
+
+After manually restoring or editing files, run `curl -fsS -X POST "$API/rebuild-index"`. A typical response is `{"indexed":2,"limit":1000}`. Rebuilding leaves HTML and archived data intact.
 
 ## History API
 - `GET /api/history` - download the current `history.jsonl`
@@ -189,12 +211,12 @@ How the data is used:
 ## Configuration
 Backend environment variables:
 - `APP_STORAGE_ROOT` - storage directory path (default: `storage`)
-- `APP_MAX_REPORTS` - maximum number of stored reports (default: `10`)
+- `APP_LOCUST_MAX_REPORTS` - retained Locust HTML files (default: `10`)
+- `APP_LOCUST_MAX_INDEXED_RUNS` - Locust index depth (default: `1000`)
+- `APP_MAX_REPORTS` - maximum number of stored Allure reports (default: `10`)
 - `APP_MAX_UPLOAD_SIZE_MB` - maximum ZIP or HTML upload size (default: `512`)
 - `APP_HISTORY_MAX_FILE_SIZE_MB` - maximum `history.jsonl` size (default: `100`)
-- `APP_MAX_INDEXED_RUNS` - how many latest runs the history index keeps (default: `1000`)
+- `APP_MAX_INDEXED_RUNS` - how many latest runs the Allure index keeps (default: `1000`)
 - `APP_CORS_ORIGINS` - comma-separated allowed origins when UI and backend run on different hosts
 
-Retention behavior:
-- After uploading a new report, if the count for that report type exceeds `APP_MAX_REPORTS`,
-  the oldest report directories are removed automatically.
+Set positive integers in the Docker Compose environment or `.env` and recreate the backend. For example, `APP_LOCUST_MAX_REPORTS=20 APP_LOCUST_MAX_INDEXED_RUNS=2000 docker compose up -d backend`. If upgrading from a custom shared HTML limit, copy it into `APP_LOCUST_MAX_REPORTS`. Rotation runs on the next upload of that report type.
