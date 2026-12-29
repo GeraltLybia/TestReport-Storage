@@ -205,3 +205,21 @@ svg {
     display: none;
   }
 }
+
+.app-sidebar {
+  overflow-y: auto;
+}
+.nav-group {
+  padding: 0.25rem 0.75rem;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+@media (max-width: 900px) {
+  .app-nav {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+}

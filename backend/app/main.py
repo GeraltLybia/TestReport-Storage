@@ -5,6 +5,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .api import api_router
 from .config import get_settings
+from .storage_shim import SHIM
 
 
 class StaticCorsMiddleware:
@@ -46,17 +47,6 @@ class LocalStorageShimMiddleware:
     the page memory for the lifetime of the report view.
     """
 
-    SHIM = (
-        b"<script>(function(){function shim(){var s={};var o={getItem:function(k){"
-        b"return Object.prototype.hasOwnProperty.call(s,k)?s[k]:null},setItem:function(k,v){"
-        b"s[k]=String(v)},removeItem:function(k){delete s[k]},clear:function(){s={}},"
-        b"key:function(i){return Object.keys(s)[i]||null}};"
-        b"Object.defineProperty(o,'length',{get:function(){return Object.keys(s).length}});"
-        b"return o}function install(n,o){try{Object.defineProperty(window,n,"
-        b"{value:o,configurable:true,writable:true})}catch(e){try{window[n]=o}catch(e2){}}}"
-        b"install('localStorage',shim());install('sessionStorage',shim())})();</script>"
-    )
-
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
 
@@ -75,7 +65,7 @@ class LocalStorageShimMiddleware:
             head = html.lower().find(b"<head")
             if head != -1:
                 insert_at = html.index(b">", head) + 1
-                html = html[:insert_at] + self.SHIM + html[insert_at:]
+                html = html[:insert_at] + SHIM + html[insert_at:]
             headers: list[tuple[bytes, bytes]] = [
                 (key, value)
                 for key, value in (start or {}).get("headers") or []
@@ -122,6 +112,10 @@ def create_app() -> FastAPI:
             "description": "Работа с `history.jsonl`: загрузка, скачивание и просмотр метаданных.",
         },
         {
+            "name": "locust",
+            "description": "HTML-отчёты и показатели нагрузочных тестов Locust.",
+        },
+        {
             "name": "system",
             "description": "Служебные endpoint'ы для проверки состояния сервиса.",
         },
@@ -130,7 +124,7 @@ def create_app() -> FastAPI:
     application = FastAPI(
         title=settings.api_title,
         description=(
-            "API для хранения и просмотра Allure-отчетов.\n\n"
+            "API для хранения и просмотра отчётов Allure и Locust.\n\n"
             "- Swagger UI: `/docs`\n"
             "- ReDoc: `/redoc`\n"
             "- OpenAPI JSON: `/openapi.json`"

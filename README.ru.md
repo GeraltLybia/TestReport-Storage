@@ -87,6 +87,27 @@ Frontend dev server: `http://localhost:5173`
 - `DELETE /api/reports/{report_id}` - удалить отчет по его идентификатору
 - `GET /api/reports/{report_id}/results?status=incidents|changes|all|failed|broken|passed` - результаты тестов отчета из его Allure-данных (по умолчанию только failed и broken). Каждый результат сравнивается с предыдущим запуском теста в истории (`change`: `new_failure` / `still_failing` / `fixed` / `new_test`, `previous`), счетчики — в `changes`; `status=changes` оставляет новые падения и починенные тесты
 
+## Отчёты Locust
+
+Отправьте HTML, созданный Locust с параметром `--html report.html`, в экземпляр сервиса на нужном стенде.
+Поддерживаются автономные отчёты с JSON в `window.templateArgs` и строкой `Aggregated`.
+Оригиналы и сводки хранятся в `APP_STORAGE_ROOT/locust`.
+Лимит `APP_MAX_REPORTS` применяется отдельно к Locust и Allure. Удаляются самые ранние по времени загрузки отчёты.
+Для загрузки действует `APP_MAX_UPLOAD_SIZE_MB` и ограничение nginx в 100 МБ на тело запроса.
+В меню Locust доступны дашборд (`/locust/dashboard`) и список отчётов (`/locust/reports`).
+По умолчанию выбран последний по времени старта прогон. Пики берутся из точек истории.
+
+```bash
+curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
+```
+
+- `POST /api/locust/reports/upload` → `{id, message, report}`
+- `GET /api/locust/reports`
+- `GET /api/locust/reports/{id}/dashboard`
+- `GET /api/locust/reports/{id}/view`
+- `GET /api/locust/reports/{id}/download`
+- `DELETE /api/locust/reports/{id}`
+
 ## History API
 - `GET /api/history` - скачать текущий `history.jsonl`
 - `POST /api/history` - загрузить новый `history.jsonl`

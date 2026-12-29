@@ -94,6 +94,26 @@ Frontend dev server: `http://localhost:5173`
 - `GET /api/reports/{report_id}/results?status=incidents|changes|all|failed|broken|passed` - test results from the report's Allure data (failed and broken by default). Each result is compared with the previous run of the test in history (`change`: `new_failure` / `still_failing` / `fixed` / `new_test`, `previous`), counters are in `changes`; `status=changes` keeps new failures and fixed tests
 - `DELETE /api/reports/{report_id}` - delete a report by its identifier
 
+## Locust reports
+
+Upload the output of `--html report.html` to the service on the target test environment.
+Supported standalone HTML files contain JSON in `window.templateArgs` and an `Aggregated` row.
+Originals and summaries live in `APP_STORAGE_ROOT/locust`. Each report type retains its own
+`APP_MAX_REPORTS` most recent uploads. Both `APP_MAX_UPLOAD_SIZE_MB` and the nginx 100 MB request limit apply.
+The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboard selects the latest
+run by start time and calculates peaks from history samples.
+
+```bash
+curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
+```
+
+- `POST /api/locust/reports/upload` → `{id, message, report}`
+- `GET /api/locust/reports`
+- `GET /api/locust/reports/{id}/dashboard`
+- `GET /api/locust/reports/{id}/view`
+- `GET /api/locust/reports/{id}/download`
+- `DELETE /api/locust/reports/{id}`
+
 ## History API
 - `GET /api/history` - download the current `history.jsonl`
 - `POST /api/history` - upload a new `history.jsonl`
