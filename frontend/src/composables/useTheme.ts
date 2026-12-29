@@ -27,6 +27,18 @@ function ensureInitialized() {
   if (initialized) return
   initialized = true
   applyTheme(theme.value)
+  watch(
+    theme,
+    (value) => {
+      applyTheme(value)
+      try {
+        localStorage.setItem('theme', value)
+      } catch {
+        // Ignore storage failures.
+      }
+    },
+    { flush: 'sync' },
+  )
 }
 
 function toggleTheme() {
@@ -35,15 +47,6 @@ function toggleTheme() {
 
 export function useTheme() {
   ensureInitialized()
-  watch(theme, (value) => {
-    applyTheme(value)
-    try {
-      localStorage.setItem('theme', value)
-    } catch {
-      // Ignore storage failures.
-    }
-  })
-
   return {
     theme,
     toggleTheme,

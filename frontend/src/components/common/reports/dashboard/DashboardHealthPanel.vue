@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import Chart from 'primevue/chart'
+import type { ChartOptions } from 'chart.js'
+import { useChartPalette } from '../../../../composables/useChartPalette'
 import PButton from 'primevue/button'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 
 import type { AggregateStats, StabilityBucketKey, StabilitySummary } from './types'
 
@@ -21,16 +24,42 @@ const otherResults = computed(() => {
   return Math.max(0, total - passed - failed - broken)
 })
 
-const ringStyle = computed(() => {
-  const { total, passed, failed, broken } = props.aggregateStats
-  if (!total) return { background: 'var(--track)' }
-  const p = (passed / total) * 100
-  const f = p + (failed / total) * 100
-  const b = f + (broken / total) * 100
+const palette = useChartPalette()
+const hovered = ref<number | null>(null)
+const statuses = computed(
+  () =>
+    [
+      { key: 'passed', label: 'Пройдено', value: props.aggregateStats.passed },
+      { key: 'failed', label: 'Сбой', value: props.aggregateStats.failed },
+      { key: 'broken', label: 'Сломано', value: props.aggregateStats.broken },
+      { key: 'other', label: 'Пропущено и прочее', value: otherResults.value },
+    ] as const,
+)
+const active = computed(() => (hovered.value == null ? null : statuses.value[hovered.value]))
+const ringData = computed(() => {
+  const colors = palette.value.status
   return {
-    background: `conic-gradient(var(--bar-passed) 0 ${p}%, var(--bar-failed) ${p}% ${f}%, var(--bar-broken) ${f}% ${b}%, var(--bar-skipped) ${b}% 100%)`,
+    labels: statuses.value.map((item) => item.label),
+    datasets: [
+      {
+        data: statuses.value.map((item) => item.value),
+        backgroundColor: statuses.value.map((item) => colors[item.key]),
+        borderColor: palette.value.surface,
+        borderWidth: 2,
+        hoverOffset: 3,
+      },
+    ],
   }
 })
+const ringOptions: ChartOptions<'doughnut'> = {
+  maintainAspectRatio: false,
+  animation: false,
+  cutout: '75%',
+  onHover: (_, hits) => {
+    hovered.value = hits[0]?.index ?? null
+  },
+  plugins: { legend: { display: false }, tooltip: { enabled: false } },
+}
 </script>
 
 <template>
@@ -43,29 +72,24 @@ const ringStyle = computed(() => {
     </header>
 
     <div class="health-layout">
-      <div class="health-ring" :style="ringStyle">
+      <div class="health-ring" @mouseleave="hovered = null">
+        <Chart
+          type="doughnut"
+          :data="ringData"
+          :options="ringOptions"
+          class="health-donut"
+          :canvas-props="{ role: 'img', 'aria-label': 'Распределение результатов по статусам' }"
+        />
         <div class="health-ring-center">
-          <strong>{{ passRate }}%</strong>
-          <span>пройдено</span>
+          <strong>{{ active ? active.value : passRate + '%' }}</strong>
+          <span>{{ active?.key === 'other' ? 'Прочее' : (active?.label ?? 'пройдено') }}</span>
         </div>
       </div>
 
       <dl class="health-legend">
-        <div class="legend-row">
-          <dt><span class="legend-dot legend-dot--passed"></span>Пройдено</dt>
-          <dd>{{ aggregateStats.passed }}</dd>
-        </div>
-        <div class="legend-row">
-          <dt><span class="legend-dot legend-dot--failed"></span>Сбой</dt>
-          <dd>{{ aggregateStats.failed }}</dd>
-        </div>
-        <div class="legend-row">
-          <dt><span class="legend-dot legend-dot--broken"></span>Сломано</dt>
-          <dd>{{ aggregateStats.broken }}</dd>
-        </div>
-        <div class="legend-row">
-          <dt><span class="legend-dot legend-dot--other"></span>Пропущено и прочее</dt>
-          <dd>{{ otherResults }}</dd>
+        <div v-for="item in statuses" :key="item.key" class="legend-row">
+          <dt><span class="legend-dot" :class="'legend-dot--' + item.key"></span>{{ item.label }}</dt>
+          <dd>{{ item.value }}</dd>
         </div>
       </dl>
     </div>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import PButton from 'primevue/button'
+import Chart from 'primevue/chart'
+import type { ChartOptions } from 'chart.js'
+import { chartAxes, useChartPalette } from '../../../../composables/useChartPalette'
 import { computed } from 'vue'
 
 import { parseRunLabel } from '../../../../utils/reports'
@@ -19,31 +21,71 @@ function open(point: TrendPoint) {
   else emit('openRun', point.key)
 }
 
-const columns = computed(() =>
-  props.trendPoints.map((point, index) => {
-    const total = point.total || 1
-    const other = Math.max(0, point.total - point.passed - point.failed - point.broken)
-    const share = (value: number) => `${(value / total) * 100}%`
-    const { day, time } = parseRunLabel(point.label)
-    return {
-      ...point,
-      day,
-      time,
-      isLatest: index === props.trendPoints.length - 1,
-      tone: point.passRate < 70 ? 'failed' : point.passRate < 90 ? 'broken' : 'ok',
-      segments: [
-        { key: 'other', height: share(other) },
-        { key: 'broken', height: share(point.broken) },
-        { key: 'failed', height: share(point.failed) },
-        { key: 'passed', height: share(point.passed) },
-      ].filter((segment) => segment.height !== '0%'),
-    }
-  }),
+const palette = useChartPalette()
+const statuses = [
+  { key: 'passed', label: 'Пройдено' },
+  { key: 'failed', label: 'Сбой' },
+  { key: 'broken', label: 'Сломано' },
+  { key: 'other', label: 'Прочее' },
+] as const
+const points = computed(() =>
+  props.trendPoints.map((point) => ({
+    ...point,
+    other: Math.max(0, point.total - point.passed - point.failed - point.broken),
+  })),
 )
-
-const gridStyle = computed(() => ({
-  gridTemplateColumns: `repeat(${Math.max(columns.value.length, 1)}, minmax(0, 1fr))`,
+const chartData = computed(() => ({
+  labels: points.value.map((point) => {
+    const { day, time } = parseRunLabel(point.label)
+    return [day, time, point.passRate + '%'].filter(Boolean)
+  }),
+  datasets: statuses.map(({ key, label }) => ({
+    label,
+    backgroundColor: palette.value.status[key],
+    maxBarThickness: 46,
+    data: points.value.map((point) => (point.total ? (100 * point[key]) / point.total : 0)),
+    borderRadius: 4,
+  })),
 }))
+const options = computed<ChartOptions<'bar'>>(() => {
+  const { x, y } = chartAxes(palette.value)
+  return {
+    maintainAspectRatio: false,
+    animation: false,
+    interaction: { mode: 'index', intersect: false, axis: 'x' },
+    onClick: (_, hits) => {
+      const hit = hits[0]
+      if (hit) open(points.value[hit.index]!)
+    },
+    scales: {
+      x: { ...x, stacked: true },
+      y: { ...y, stacked: true, max: 100, ticks: { ...y.ticks, callback: (n) => n + '%' } },
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        ...palette.value.tooltip,
+        callbacks: {
+          title: (items) => {
+            const point = points.value[items[0]!.dataIndex]!
+            return [point.label, point.total + ' тестов · пройдено ' + point.passRate + '%']
+          },
+          label: (item) => {
+            const key = statuses[item.datasetIndex]!.key
+            return (
+              item.dataset.label +
+              ' · ' +
+              points.value[item.dataIndex]![key] +
+              ' (' +
+              Math.round(item.parsed.y ?? 0) +
+              '%)'
+            )
+          },
+        },
+      },
+    },
+  }
+})
 </script>
 
 <template>
@@ -54,41 +96,24 @@ const gridStyle = computed(() => ({
         <p class="panel-hint">Последние {{ trendPoints.length }} прогонов · доля статусов</p>
       </div>
       <ul class="chart-legend" aria-label="Легенда">
-        <li><span class="legend-dot legend-dot--passed"></span>Пройдено</li>
-        <li><span class="legend-dot legend-dot--failed"></span>Сбой</li>
-        <li><span class="legend-dot legend-dot--broken"></span>Сломано</li>
-        <li><span class="legend-dot legend-dot--other"></span>Прочее</li>
+        <li v-for="status in statuses" :key="status.key">
+          <span class="legend-dot" :class="'legend-dot--' + status.key"></span>{{ status.label }}
+        </li>
       </ul>
     </header>
-
-    <div class="trend-chart" :style="gridStyle">
-      <PButton
-        v-for="column in columns"
-        :key="column.key"
-        unstyled
-        type="button"
-        class="trend-column trend-column--link"
-        :class="{ 'trend-column--latest': column.isLatest }"
-        :title="`${column.label} — открыть ${column.reportId ? 'Allure-отчёт' : 'прогон'}`"
-        :aria-label="`${column.label}: пройдено ${column.passRate}%, ${column.total} тестов`"
-        @click="open(column)"
-      >
-        <span class="trend-rate" :class="`trend-rate--${column.tone}`">{{ column.passRate }}%</span>
-        <span class="trend-bar">
-          <span
-            v-for="segment in column.segments"
-            :key="segment.key"
-            class="trend-segment"
-            :class="`trend-segment--${segment.key}`"
-            :style="{ height: segment.height }"
-          ></span>
-        </span>
-        <span class="trend-axis">
-          <strong>{{ column.day }}</strong>
-          <span v-if="column.time">{{ column.time }}</span>
-          <span>{{ column.total }} т.</span>
-        </span>
-      </PButton>
+    <Chart
+      v-if="points.length"
+      type="bar"
+      class="trend-chart"
+      :data="chartData"
+      :options="options"
+      :canvas-props="{ role: 'img', 'aria-label': 'Доля статусов по прогонам. Нажмите на столбец для просмотра.' }"
+    />
+    <p v-else class="panel-empty">Нет данных для графика.</p>
+    <div v-if="points.length" class="trend-links">
+      <button v-for="point in points" :key="point.key" type="button" @click="open(point)">
+        {{ point.label }} · {{ point.total }} тестов · пройдено {{ point.passRate }}%
+      </button>
     </div>
   </article>
 </template>

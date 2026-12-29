@@ -288,98 +288,24 @@
 }
 
 .trend-chart {
-  display: grid;
-  gap: 0.5rem;
-  align-items: end;
+  height: 16rem;
   margin-top: auto;
-}
-
-.trend-column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  padding: 0.5rem 0.2rem;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-}
-
-.trend-column--link {
   cursor: pointer;
 }
-
-.trend-column--link:hover,
-.trend-column--latest {
-  background: var(--surface-2);
+.trend-links {
+  position: relative;
+  height: 0;
 }
-
-.trend-rate {
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
+.trend-links button {
+  position: absolute;
+  bottom: 0;
+  clip-path: inset(50%);
 }
-
-.trend-rate--failed {
-  color: var(--danger);
-}
-
-.trend-rate--broken {
-  color: var(--warning);
-}
-
-.trend-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 100%;
-  max-width: 2.5rem;
-  height: 10.5rem;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.trend-segment {
-  display: block;
-  flex-shrink: 0;
-}
-
-.trend-segment--passed {
-  background: var(--bar-passed);
-}
-
-.trend-segment--failed {
-  background: var(--bar-failed);
-}
-
-.trend-segment--broken {
-  background: var(--bar-broken);
-}
-
-.trend-segment--other {
-  background: var(--bar-skipped);
-}
-
-.trend-axis {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  max-width: 100%;
-  font-size: 0.72rem;
-  line-height: 1.3;
-  color: var(--text-3);
-}
-
-.trend-axis strong {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 500;
-  color: var(--text-2);
+.trend-links button:focus-visible {
+  clip-path: none;
+  padding: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
 }
 
 /* ───────────── Health ───────────── */
@@ -392,25 +318,22 @@
 }
 
 .health-ring {
-  display: grid;
-  place-items: center;
-  width: 8.75rem;
-  height: 8.75rem;
-  border-radius: 50%;
+  position: relative;
+  width: 9.5rem;
+  height: 9.5rem;
   flex-shrink: 0;
 }
-
-.health-ring-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 6.5rem;
-  height: 6.5rem;
-  border-radius: 50%;
-  background: var(--surface);
+.health-donut {
+  height: 100%;
 }
-
+.health-ring-center {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
 .health-ring-center strong {
   font-size: 1.6rem;
   font-weight: 600;
@@ -823,10 +746,6 @@
 
   .unstable-grid > :nth-child(2),
   .unstable-grid > :nth-child(4) {
-    display: none;
-  }
-
-  .trend-axis span {
     display: none;
   }
 

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import Chart from 'primevue/chart'
+import type { ChartOptions } from 'chart.js'
+import { chartAxes, useChartPalette } from '../../../../composables/useChartPalette'
 import StatusTag from '../../layout/StatusTag.vue'
 import PButton from 'primevue/button'
 import Drawer from 'primevue/drawer'
@@ -32,7 +35,7 @@ const entries = computed(() =>
       tone: statusTone(status),
       date: entry.start ? formatDate(new Date(entry.start).toISOString()) : '-',
       duration: formatShortDuration(entry.duration),
-      durationMs: entry.duration ?? 0,
+      durationMs: entry.duration ?? null,
       environment: entry.environment || 'unknown',
       message: entry.message?.split('\n').slice(0, 6).join('\n').trim() ?? '',
     }
@@ -40,10 +43,40 @@ const entries = computed(() =>
 )
 
 // History comes newest first; the chart reads left-to-right, oldest first.
-const bars = computed(() => {
-  const ordered = [...entries.value].reverse()
-  const max = Math.max(1, ...ordered.map((entry) => entry.durationMs))
-  return ordered.map((entry) => ({ ...entry, height: `${Math.max(4, (entry.durationMs / max) * 100)}%` }))
+const palette = useChartPalette()
+const bars = computed(() => [...entries.value].reverse())
+const durationData = computed(() => ({
+  labels: bars.value.map((entry) => entry.date.split(', ')[0]),
+  datasets: [
+    {
+      data: bars.value.map((entry) => entry.durationMs),
+      backgroundColor: bars.value.map((entry) => palette.value.status[entry.tone]),
+      maxBarThickness: 36,
+      borderRadius: 4,
+    },
+  ],
+}))
+const durationOptions = computed<ChartOptions<'bar'>>(() => {
+  const { x, y } = chartAxes(palette.value)
+  return {
+    maintainAspectRatio: false,
+    animation: false,
+    interaction: { mode: 'index', intersect: false },
+    scales: { x, y: { ...y, ticks: { ...y.ticks, callback: (n) => formatShortDuration(Number(n)) } } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        ...palette.value.tooltip,
+        callbacks: {
+          title: (items) => bars.value[items[0]!.dataIndex]!.date,
+          label: (item) => {
+            const entry = bars.value[item.dataIndex]!
+            return entry.status + ' · ' + entry.duration
+          },
+        },
+      },
+    },
+  }
 })
 </script>
 
@@ -101,12 +134,13 @@ const bars = computed(() => {
 
         <section v-if="bars.length" class="drawer-section" aria-label="Длительность по прогонам">
           <h3>Длительность и статус</h3>
-          <div class="duration-chart" :style="{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }">
-            <div v-for="bar in bars" :key="bar.key" class="duration-column" :title="`${bar.date} · ${bar.status}`">
-              <span class="duration-value">{{ bar.duration }}</span>
-              <span class="duration-bar" :class="`duration-bar--${bar.tone}`" :style="{ height: bar.height }"></span>
-            </div>
-          </div>
+          <Chart
+            type="bar"
+            class="duration-chart"
+            :data="durationData"
+            :options="durationOptions"
+            :canvas-props="{ role: 'img', 'aria-label': 'Длительность и статус по прогонам' }"
+          />
         </section>
 
         <section class="drawer-section" aria-label="История запусков">

@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@primeuix/themes": "^2.0.3",
+    "chart.js": "^4.6.4",
     "primevue": "^4.5.5",
     "vue": "^3.5.25",
     "vue-router": "^4.6.4"

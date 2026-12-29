@@ -102,53 +102,7 @@
 }
 
 .duration-chart {
-  display: grid;
-  gap: 0.5rem;
-  align-items: end;
-  height: 9rem;
-  padding: 0 0.25rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.duration-column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.3rem;
-  height: 100%;
-  min-width: 0;
-}
-
-.duration-value {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  color: var(--text-2);
-}
-
-.duration-bar {
-  display: block;
-  width: 100%;
-  max-width: 2.75rem;
-  max-height: calc(100% - 1.25rem);
-  border-radius: 5px 5px 0 0;
-  background: var(--bar-skipped);
-}
-
-.duration-bar--passed {
-  background: var(--bar-passed);
-}
-
-.duration-bar--failed {
-  background: var(--bar-failed);
-}
-
-.duration-bar--broken {
-  background: var(--bar-broken);
+  height: 12rem;
 }
 
 .history-card {

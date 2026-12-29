@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import LocustTrend from './LocustTrend.vue'
 import PButton from 'primevue/button'
 import DateField from '../../components/common/layout/DateField.vue'
 import SelectButton from 'primevue/selectbutton'
@@ -126,20 +127,6 @@ const options = computed(() =>
     .slice(0, endpoint.value ? 4 : 5)
     .map((option, index) => ({ ...option, index })),
 )
-const chart = computed(() => {
-  const series = options.value[metric.value]!
-  const points = runs.value
-    .slice()
-    .reverse()
-    .map((run) => ({ run, value: series.value(run) }))
-  const max = Math.max(0, ...points.map((p) => p.value ?? 0))
-  return points.map(({ run, value }) => ({
-    run,
-    label: metric.value === 3 ? percent(value) : fmt(value),
-    height: max && value ? (100 * value) / max : 0,
-    missing: value == null,
-  }))
-})
 const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
 </script>
 <template>
@@ -261,28 +248,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             />
           </header>
           <strong v-if="endpoint" class="target">{{ endpoint.method }} {{ endpoint.name }}</strong>
-          <div class="chart">
-            <component
-              :is="point.run.has_html ? 'a' : 'div'"
-              v-for="point in chart"
-              :key="point.run.id"
-              class="column"
-              :href="point.run.has_html ? reportPath(point.run) : undefined"
-              :title="
-                [point.run.host, scenarioLabel(point.run), formatDate(point.run.start_time), point.label].join(' · ')
-              "
-            >
-              <div class="plot">
-                <div class="bar" :class="{ missing: point.missing }" :style="{ height: point.height + '%' }">
-                  <strong
-                    ><span v-if="point.run.id === pair.A">A · </span
-                    ><span v-else-if="point.run.id === pair.B">B · </span>{{ point.label }}</strong
-                  >
-                </div>
-              </div>
-              <span>{{ formatDate(point.run.start_time) }}</span>
-            </component>
-          </div>
+          <LocustTrend :runs="runs" :metric="options[metric]!" :as-percent="metric === 3" :pair="pair" />
         </section>
         <section class="panel">
           <header class="panel-header">
@@ -537,52 +503,6 @@ a:hover {
   gap: 0.5rem;
   align-items: center;
   font-size: 0.85rem;
-}
-.chart {
-  display: flex;
-  overflow-x: auto;
-  background: repeating-linear-gradient(to top, transparent 0 39px, var(--border) 39px 40px) 0 0/100% 160px no-repeat;
-}
-.column {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex: 1 0 9rem;
-  font: 0.76rem var(--font-mono);
-  color: var(--text-2);
-  gap: 0.6rem;
-  padding: 0 0.4rem 0.5rem;
-}
-.column:hover {
-  background: var(--accent-soft);
-}
-.plot {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  height: 160px;
-  padding-top: 30px;
-  width: 100%;
-}
-.bar {
-  position: relative;
-  background: var(--accent);
-  width: 70%;
-  max-width: 7rem;
-  border-radius: 6px 6px 0 0;
-  min-height: 2px;
-}
-.bar.missing {
-  background: transparent;
-}
-.bar strong {
-  position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  color: var(--text);
-  font-size: 0.87rem;
 }
 .metrics-table :deep(td.host-cell) {
   white-space: normal;
