@@ -1,374 +1,260 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import {
-  deleteLocust,
-  listLocust,
-  loadDashboard,
-  locustUrl,
-  uploadLocust,
-  type LocustReport,
-  type LocustDashboard,
-  type Stats,
-} from '../../api/locust'
+import EntityToolbar, { type ToolbarMenuItem } from '../../components/common/layout/EntityToolbar.vue'
+import { deleteLocust, listLocust, locustUrl, uploadLocust, type LocustReport } from '../../api/locust'
+import { percent } from '../../utils/locust'
 import { formatDate, formatDuration, formatSize } from '../../utils/reports'
 
 const route = useRoute()
 const router = useRouter()
 const reports = ref<LocustReport[]>([])
-const detail = ref<LocustDashboard>()
-const dashboard = computed(() => route.name === 'locust-dashboard')
-const active = computed(() =>
-  route.params.reportId
-    ? reports.value.find((r) => r.id === route.params.reportId)
-    : dashboard.value
-      ? reports.value[0]
-      : undefined,
-)
+const query = ref('')
+const filter = ref('Все')
+const collapsed = ref(false)
 const busy = ref(false)
 const error = ref('')
 const input = ref<HTMLInputElement>()
-const fmt = (n: number | null) => (n == null ? '—' : n.toLocaleString('ru-RU', { maximumFractionDigits: 2 }))
-const rate = (s: Stats) => (s.num_requests ? fmt((100 * s.num_failures) / s.num_requests) + '%' : '—')
-const duration = (r: LocustReport) => formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time))
-const maxRps = computed(() => Math.max(1, ...reports.value.map((r) => r.total.total_rps)))
-const metrics = computed(() => {
-  const d = detail.value
-  if (!d) return []
-  const s = d.total
-  return [
-    ['Запросы', fmt(s.num_requests)],
-    ['Ошибки', fmt(s.num_failures) + ' · ' + rate(s)],
-    ['Средний RPS', fmt(s.total_rps)],
-    ['Пиковый RPS', fmt(d.peak_rps)],
-    ['Пик пользователей', fmt(d.peak_users)],
-    ['Среднее, мс', fmt(s.avg_response_time)],
-    ['P95, мс', fmt(s.p95)],
-    ['P99, мс', fmt(s.p99)],
-  ]
+const active = computed(() => reports.value.find((r) => r.id === route.params.reportId) ?? reports.value[0])
+const filtered = computed(() =>
+  reports.value.filter((r) => {
+    if (filter.value !== 'Все' && (filter.value === 'С ошибками') !== Boolean(r.total.num_failures)) return false
+    return [r.name, r.host, r.id, r.locustfile, formatDate(r.start_time)]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.value.trim().toLowerCase())
+  }),
+)
+const reportPath = (id: string) => '/locust/reports/' + id
+const success = (r: LocustReport) =>
+  r.total.num_requests ? Math.round(10000 * (1 - r.total.num_failures / r.total.num_requests)) / 100 : null
+
+watch([active, () => route.params.reportId], ([report, id]) => {
+  if (route.name !== 'locust-reports') return
+  if (!busy.value && report && report.id !== id) router.replace(reportPath(report.id))
+  else if (!report && id && !busy.value && !error.value) router.replace('/locust/reports')
 })
 
-let revision = 0
-async function refresh() {
-  const version = ++revision
+async function refresh(action?: () => Promise<string | void>) {
+  if (busy.value) return
   busy.value = true
   error.value = ''
-  detail.value = undefined
   try {
-    const list = await listLocust()
-    if (version !== revision) return
-    reports.value = list.sort((a, b) => Date.parse(b.start_time) - Date.parse(a.start_time))
-    if (route.params.reportId && !active.value) error.value = 'Отчёт не найден'
-    if (dashboard.value && active.value) {
-      const data = await loadDashboard(active.value.id)
-      if (version === revision) detail.value = data
+    const id = await action?.()
+    const items = await listLocust()
+    if (route.name !== 'locust-reports') return
+    if (id) {
+      query.value = ''
+      filter.value = 'Все'
+      await router.replace(reportPath(id))
     }
+    reports.value = items
+    if (items.length && active.value && route.params.reportId !== active.value.id)
+      await router.replace(reportPath(active.value.id))
+    if (!items.length && route.params.reportId) await router.replace('/locust/reports')
   } catch (e) {
-    if (version === revision) error.value = String(e)
+    error.value = e instanceof Error ? e.message : String(e)
   } finally {
-    if (version === revision) busy.value = false
+    busy.value = false
   }
 }
-watch(() => route.path, refresh, { immediate: true })
+onMounted(() => refresh())
 
-async function change(file?: File, report?: LocustReport) {
-  if (report && !confirm('Удалить отчёт «' + report.name + '»?')) return
-  if (!report && !file) return
-  const version = ++revision
-  busy.value = true
-  error.value = ''
-  try {
-    if (report) await deleteLocust(report.id)
-    if (file) await uploadLocust(file)
-    if (version !== revision) return
-    if (route.params.reportId) await router.push('/locust/reports')
-    else await refresh()
-  } catch (e) {
-    if (version === revision) error.value = String(e)
-  } finally {
-    if (input.value) input.value.value = ''
-    if (version === revision) busy.value = false
-  }
+function upload() {
+  const file = input.value?.files?.[0]
+  if (!file || !input.value) return
+  input.value.value = ''
+  refresh(async () => (await uploadLocust(file)).id)
 }
+
+const menu = computed<ToolbarMenuItem[]>(() => {
+  const r = active.value
+  if (!r) return []
+  return [
+    {
+      label: 'Скачать HTML',
+      icon: 'download',
+      action: () => window.location.assign(locustUrl('/' + r.id + '/download')),
+    },
+    {
+      label: 'Удалить отчёт',
+      icon: 'delete',
+      danger: true,
+      action: () => {
+        if (confirm('Удалить отчёт «' + r.name + '» и его показатели из истории?'))
+          refresh(async () => {
+            await deleteLocust(r.id)
+          })
+      },
+    },
+  ]
+})
 </script>
-
 <template>
-  <main>
-    <header>
+  <div class="reports-view">
+    <header class="reports-head">
       <div>
-        <small>Locust</small>
-        <h1>{{ dashboard ? 'Дашборд нагрузки' : 'Отчёты о нагрузке' }}</h1>
+        <h1>Отчёты Locust</h1>
+        <p>В хранилище · {{ reports.length }}</p>
       </div>
-      <RouterLink v-if="dashboard" class="button" to="/locust/reports">Все отчёты</RouterLink>
-      <RouterLink v-else-if="route.params.reportId" class="button" to="/locust/reports">← К списку</RouterLink>
-      <template v-else>
-        <input ref="input" type="file" accept=".html" hidden @change="change(input?.files?.[0])" />
-        <button class="button primary" :disabled="busy" @click="input?.click()">Загрузить HTML</button>
-      </template>
+      <input ref="input" type="file" accept=".html" hidden @change="upload" />
+      <button class="upload" :disabled="busy" @click="input?.click()">Загрузить HTML</button>
     </header>
-    <p v-if="error" role="alert">{{ error }} <button @click="refresh">Обновить</button></p>
-    <p v-if="busy" role="status">Загрузка…</p>
-    <section v-else-if="!reports.length && !error">
-      Пока нет прогонов. Загрузите HTML из Locust в разделе <RouterLink to="/locust/reports">«Отчёты»</RouterLink>.
-    </section>
-
-    <template v-if="dashboard">
-      <section v-if="reports.length">
-        <h2>Прогоны стенда</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Начало</th>
-              <th>Хост</th>
-              <th>Длительность</th>
-              <th>Запросы</th>
-              <th>Ошибки</th>
-              <th>P95, мс</th>
-              <th>Средний RPS</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in reports" :key="r.id" :class="{ selected: r.id === active?.id }">
-              <td>
-                <RouterLink :to="'/locust/dashboard/' + r.id" :title="r.name">{{
-                  formatDate(r.start_time)
-                }}</RouterLink>
-              </td>
-              <td>{{ r.host || r.locustfile }}</td>
-              <td>{{ duration(r) }}</td>
-              <td>{{ fmt(r.total.num_requests) }}</td>
-              <td>{{ rate(r.total) }}</td>
-              <td>{{ fmt(r.total.p95) }}</td>
-              <td>
-                <span class="bar" :style="{ width: (65 * r.total.total_rps) / maxRps + 'px' }"></span
-                >{{ fmt(r.total.total_rps) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-      <template v-if="detail">
-        <header>
-          <div>
-            <h2>{{ detail.host || detail.locustfile }}</h2>
-            {{ formatDate(detail.start_time) }} · {{ duration(detail) }} · {{ detail.locustfile }}
-          </div>
-          <RouterLink class="button" :to="'/locust/reports/' + detail.id">Открыть HTML ↗</RouterLink>
-        </header>
-        <div class="metrics">
-          <section v-for="[label, value] in metrics" :key="label">
-            {{ label }}<strong>{{ value }}</strong>
-          </section>
+    <div v-if="error" class="reports-view-error" role="alert">
+      <p>{{ error }}</p>
+      <button class="text-button" @click="refresh()">Повторить</button>
+    </div>
+    <main class="reports-view-main" :class="{ 'reports-view-main--collapsed': collapsed }">
+      <section class="sidebar" :class="{ 'sidebar--collapsed': collapsed }" aria-label="Список отчётов Locust">
+        <div class="sidebar-toolbar">
+          <template v-if="!collapsed">
+            <label class="sidebar-search"
+              ><span class="visually-hidden">Поиск отчётов</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input v-model="query" type="search" placeholder="Имя, хост, дата или ID"
+            /></label>
+            <button
+              class="icon-button"
+              :class="{ 'icon-button--spin': busy }"
+              aria-label="Обновить список"
+              @click="refresh()"
+            >
+              <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
+            </button>
+          </template>
+          <button
+            class="icon-button"
+            :aria-label="collapsed ? 'Развернуть список отчётов' : 'Свернуть список отчётов'"
+            @click="collapsed = !collapsed"
+          >
+            <svg viewBox="0 0 24 24">
+              <path :d="collapsed ? 'm13 6 6 6-6 6M6 6l6 6-6 6' : 'm11 6-6 6 6 6M18 6l-6 6 6 6'" />
+            </svg>
+          </button>
         </div>
-        <section>
-          <h2>Операции</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Запрос</th>
-                <th>Всего</th>
-                <th>Ошибки</th>
-                <th>RPS</th>
-                <th>Среднее, мс</th>
-                <th>P95, мс</th>
-                <th>P99, мс</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(s, i) in detail.requests" :key="i">
-                <td>{{ s.method }} {{ s.name }}</td>
-                <td>{{ fmt(s.num_requests) }}</td>
-                <td>{{ fmt(s.num_failures) }} · {{ rate(s) }}</td>
-                <td>{{ fmt(s.total_rps) }}</td>
-                <td>{{ fmt(s.avg_response_time) }}</td>
-                <td>{{ fmt(s.p95) }}</td>
-                <td>{{ fmt(s.p99) }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-        <section>
-          <h2>Ошибки и исключения</h2>
-          <p v-if="!detail.failures.length && !detail.exceptions.length">Нет записей</p>
-          <p v-for="(f, i) in detail.failures" :key="'f' + i">
-            <b>{{ fmt(f.occurrences) }} ×</b> {{ f.method }} {{ f.name }} — {{ f.error }}
-          </p>
-          <p v-for="(e, i) in detail.exceptions" :key="i">
-            <b>{{ fmt(e.count) }} ×</b> {{ e.msg }}
-          </p>
-        </section>
-      </template>
-    </template>
-    <template v-else-if="active">
-      <header>
-        <h2>{{ active.name }}</h2>
-        <RouterLink :to="'/locust/dashboard/' + active.id">Дашборд</RouterLink
-        ><a :href="locustUrl('/' + active.id + '/download')">Скачать HTML</a>
-      </header>
-      <iframe title="HTML-отчёт Locust" sandbox="allow-scripts" :src="locustUrl('/' + active.id + '/view')"></iframe>
-    </template>
-    <template v-else>
-      <section v-for="r in reports" :key="r.id">
-        <header>
-          <div>
-            <RouterLink :to="'/locust/reports/' + r.id">{{ r.name }}</RouterLink>
-            <p>{{ r.host }} · {{ formatDate(r.start_time) }} · {{ duration(r) }} · {{ formatSize(r.size) }}</p>
-          </div>
-          <nav>
-            <RouterLink :to="'/locust/dashboard/' + r.id">Дашборд</RouterLink
-            ><a :href="locustUrl('/' + r.id + '/download')">Скачать</a
-            ><button :disabled="busy" @click="change(undefined, r)">Удалить</button>
-          </nav>
-        </header>
+        <div v-if="!collapsed" class="segmented">
+          <button
+            v-for="item in ['Все', 'С ошибками', 'Без ошибок']"
+            :key="item"
+            :aria-pressed="filter === item"
+            @click="filter = item"
+          >
+            {{ item }}
+          </button>
+        </div>
+        <p v-if="!collapsed && !filtered.length" class="sidebar-empty">
+          {{ busy ? 'Загрузка…' : reports.length ? 'Ничего не найдено' : 'Загрузите первый HTML-отчёт.' }}
+        </p>
+        <ul :class="collapsed ? 'report-rail' : 'report-list'">
+          <li v-for="r in collapsed ? reports : filtered" :key="r.id">
+            <RouterLink
+              :to="reportPath(r.id)"
+              :title="r.name"
+              :class="collapsed ? 'report-rail-item' : 'report-item'"
+              :aria-current="active?.id === r.id ? 'page' : undefined"
+              :active-class="collapsed ? 'report-rail-item--active' : 'report-item--active'"
+            >
+              <span
+                class="report-ring"
+                :style="{ '--ring-passed': success(r) ?? 0, '--ring-failed': 100 - (success(r) ?? 100) }"
+                ><span>{{ percent(success(r)) }}</span></span
+              >
+              <span v-if="!collapsed" class="report-main">
+                <span class="report-name">{{ r.host || r.locustfile }}</span>
+                <span class="report-meta">{{ r.name }}</span>
+                <span class="report-meta"
+                  >{{ formatDate(r.start_time) }} ·
+                  {{ formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time)) }}</span
+                >
+                <span class="report-meta"
+                  >{{ r.total.num_requests.toLocaleString('ru-RU') }} запросов ·
+                  {{ r.total.total_rps.toFixed(1) }} RPS</span
+                >
+              </span>
+            </RouterLink>
+          </li>
+        </ul>
       </section>
-    </template>
-  </main>
+      <section class="viewer">
+        <template v-if="active">
+          <EntityToolbar
+            :reset-key="active.id"
+            :title="active.name"
+            :date-time="formatDate(active.start_time)"
+            :user="active.host"
+            :tone="active.total.num_failures ? 'failed' : 'passed'"
+            :status="active.total.num_failures ? 'С ошибками' : 'Без ошибок'"
+            :pass-rate="success(active)"
+            :counts="[
+              { label: 'запросов', value: active.total.num_requests },
+              { label: 'ошибок', value: active.total.num_failures, dot: 'failed' },
+            ]"
+            :meta="[
+              { label: 'Сценарий', value: active.locustfile },
+              { label: 'Размер', value: formatSize(active.size) },
+              { label: 'Загружен', value: formatDate(active.created_at) },
+            ]"
+            :link="{ label: 'Открыть отдельно', href: locustUrl('/' + active.id + '/view') }"
+            :menu="menu"
+          />
+          <div class="viewer-frame-wrap">
+            <iframe
+              :key="active.id"
+              class="viewer-frame"
+              :title="'Locust · ' + active.name"
+              sandbox="allow-scripts"
+              :src="locustUrl('/' + active.id + '/view')"
+            />
+          </div>
+        </template>
+        <div v-else class="viewer-placeholder viewer-placeholder--empty">
+          {{ busy ? 'Загрузка…' : 'Нет отчётов для просмотра' }}
+        </div>
+      </section>
+    </main>
+  </div>
 </template>
-
+<style scoped src="../../assets/style/views/reports/ReportsView.css"></style>
+<style scoped src="../../assets/style/components/reports/ReportsSidebar.css"></style>
+<style scoped src="../../assets/style/components/reports/ReportListItem.css"></style>
+<style scoped src="../../assets/style/components/reports/ReportViewer.css"></style>
 <style scoped>
-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 1rem;
-  padding: clamp(1rem, 3vw, 2rem);
-  color: var(--text-2);
-  font-size: 0.9rem;
-}
-header,
-nav {
+.reports-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 1rem;
+  flex-wrap: wrap;
 }
-header > div {
-  flex: 1 1 22rem;
-  min-width: 0;
-}
-header,
-p {
-  overflow-wrap: anywhere;
-}
-h1,
-h2,
-strong {
-  margin: 0;
-  color: var(--text);
-}
-h1 {
-  font-size: 1.75rem;
-}
-h2 {
-  font-size: 1.05rem;
-}
-small {
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-weight: 700;
-  color: var(--accent-strong);
-}
-section,
-iframe {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-}
-section {
-  padding: 1.1rem;
-  overflow: auto;
-}
-p {
-  margin: 0.5rem 0 0;
-}
-a,
-button {
-  color: var(--accent-strong);
-  text-decoration: none;
+.upload {
+  border: none;
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  background: none;
-  border: none;
-  padding: 0;
 }
-a:hover,
-button:hover {
-  text-decoration: underline;
+.upload:disabled {
+  opacity: 0.6;
 }
-.button {
-  padding: 0.65rem 1rem;
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-sm);
+.segmented {
+  grid-template-columns: 0.6fr 1fr 1fr;
 }
-.primary {
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
+.report-ring {
+  flex-shrink: 0;
 }
-button:disabled {
-  opacity: 0.5;
+a {
+  text-decoration: none;
 }
-nav button,
-[role='alert'],
-b {
-  color: var(--danger);
-}
-.metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-strong {
-  display: block;
-  font-size: 1.25rem;
-  margin-top: 0.35rem;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  white-space: nowrap;
-  margin-top: 0.6rem;
-  font-size: 0.85rem;
-}
-td,
-th {
-  padding: 0.7rem;
-  text-align: right;
-}
-td {
-  border-top: 1px solid var(--border);
-}
-th {
-  font-weight: 500;
-  color: var(--text-3);
-}
-td:first-child,
-th:first-child {
-  text-align: left;
-}
-.selected {
-  background: var(--accent-soft);
-  color: var(--text);
-}
-.bar {
-  display: inline-block;
-  height: 0.5rem;
-  background: var(--accent);
-  border-radius: 4px;
-  margin-right: 0.5rem;
-}
-iframe {
-  width: 100%;
-  height: 78vh;
-}
-@media (max-width: 1100px) {
-  .metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 500px) {
-  .metrics {
-    grid-template-columns: 1fr;
+@media (max-width: 900px) {
+  .report-rail {
+    flex-direction: row;
+    max-width: 100%;
   }
 }
 </style>

@@ -100,8 +100,9 @@ Upload the output of `--html report.html` to the service on the target test envi
 Supported standalone HTML files contain JSON in `window.templateArgs` and an `Aggregated` row.
 Originals and summaries live in `APP_STORAGE_ROOT/locust`. Each report type retains its own
 `APP_MAX_REPORTS` most recent uploads. Both `APP_MAX_UPLOAD_SIZE_MB` and the nginx 100 MB request limit apply.
-The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboard selects the latest
-run by start time and calculates peaks from history samples.
+The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboard aggregates all
+runs and filters by host, script and date. Automatic HTML eviction keeps metrics in `locust/history`.
+Explicit deletion removes the report and its metrics.
 
 ```bash
 curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
@@ -109,6 +110,7 @@ curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
 
 - `POST /api/locust/reports/upload` → `{id, message, report}`
 - `GET /api/locust/reports`
+- `GET /api/locust/reports/history`
 - `GET /api/locust/reports/{id}/dashboard`
 - `GET /api/locust/reports/{id}/view`
 - `GET /api/locust/reports/{id}/download`

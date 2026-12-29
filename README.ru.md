@@ -95,7 +95,9 @@ Frontend dev server: `http://localhost:5173`
 Лимит `APP_MAX_REPORTS` применяется отдельно к Locust и Allure. Удаляются самые ранние по времени загрузки отчёты.
 Для загрузки действует `APP_MAX_UPLOAD_SIZE_MB` и ограничение nginx в 100 МБ на тело запроса.
 В меню Locust доступны дашборд (`/locust/dashboard`) и список отчётов (`/locust/reports`).
-По умолчанию выбран последний по времени старта прогон. Пики берутся из точек истории.
+Дашборд учитывает все прогоны с фильтрами по хосту, файлу сценария и датам.
+После автоматической очистки HTML метрики сохраняются в `locust/history`. Ручное удаление отчёта удаляет и его метрики.
+Среднее время взвешивается по количеству запросов. Изменение P95 считается между двумя последними запусками одной операции на одном хосте с одним файлом сценария.
 
 ```bash
 curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
@@ -103,6 +105,7 @@ curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
 
 - `POST /api/locust/reports/upload` → `{id, message, report}`
 - `GET /api/locust/reports`
+- `GET /api/locust/reports/history`
 - `GET /api/locust/reports/{id}/dashboard`
 - `GET /api/locust/reports/{id}/view`
 - `GET /api/locust/reports/{id}/download`

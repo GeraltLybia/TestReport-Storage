@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse
 
 from ...dependencies import get_locust_storage
-from ...schemas.locust import Dashboard, Summary, UploadResult
+from ...schemas.locust import Dashboard, HistoryRun, Summary, UploadResult
 from ...schemas.report import MessageResponse
 from ...services.locust import LocustStorage
 from ...storage_shim import SHIM
@@ -23,6 +23,11 @@ SANDBOX = {
 @router.get("", response_model=list[Summary])
 def list_reports(service: LocustStorage = Storage):
     return service.list_reports()
+
+
+@router.get("/history", response_model=list[HistoryRun], summary="История всех прогонов Locust")
+def history(service: LocustStorage = Storage):
+    return service.history()
 
 
 @router.post("/upload", response_model=UploadResult)

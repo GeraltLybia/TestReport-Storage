@@ -25,7 +25,8 @@ export interface LocustReport {
   peak_rps: number | null
 }
 
-export interface LocustDashboard extends LocustReport {
+export interface LocustRun extends LocustReport {
+  has_html: boolean
   requests: Stats[]
   failures: { method: string; name: string; error: string; occurrences: number }[]
   exceptions: { msg: string; count: number }[]
@@ -40,7 +41,7 @@ async function request<T>(path = '', options?: RequestInit): Promise<T> {
 }
 
 export const listLocust = () => request<LocustReport[]>()
-export const loadDashboard = (id: string) => request<LocustDashboard>('/' + id + '/dashboard')
+export const loadLocustHistory = () => request<LocustRun[]>('/history')
 export const deleteLocust = (id: string) => request('/' + id, { method: 'DELETE' })
 export function uploadLocust(file: File) {
   const body = new FormData()

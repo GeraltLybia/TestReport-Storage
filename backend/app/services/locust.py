@@ -10,7 +10,7 @@ from uuid import UUID, uuid4
 
 from fastapi import HTTPException, UploadFile
 
-from ..schemas.locust import Dashboard, Summary, TemplateArgs
+from ..schemas.locust import Dashboard, HistoryRun, Summary, TemplateArgs
 from .reporting.context import StorageContext
 
 logger = logging.getLogger(__name__)
@@ -49,6 +49,7 @@ class LocustStorage:
     def __init__(self, context: StorageContext):
         self.root = context.reports_folder.parent / "locust"
         self.root.mkdir(parents=True, exist_ok=True)
+        self.archive = self.root / "history"
         self.context = context
         self.lock = Lock()
 
@@ -70,6 +71,21 @@ class LocustStorage:
             except (OSError, ValueError):
                 logger.warning("Cannot load Locust summary %s", path)
         return sorted(items, key=lambda item: item.created_at, reverse=True)
+
+    def history(self) -> list[HistoryRun]:
+        # Existing reports already have dashboard.json. Only evicted HTML needs an archive.
+        runs = {}
+        with self.lock:
+            paths = list(self.archive.glob("*.json")) + list(self.root.glob("*/dashboard.json"))
+            for path in paths:
+                if path.parent.name.startswith("."):
+                    continue
+                try:
+                    data = Dashboard.model_validate_json(path.read_bytes())
+                    runs[data.id] = HistoryRun(**data.model_dump(), has_html=path.parent != self.archive)
+                except (OSError, ValueError):
+                    logger.warning("Cannot load Locust run %s", path)
+        return sorted(runs.values(), key=lambda run: run.start_time.timestamp(), reverse=True)
 
     def upload(self, file: UploadFile) -> Summary:
         name = Path((file.filename or "").replace("\\", "/")).name
@@ -94,7 +110,10 @@ class LocustStorage:
             with self.lock:
                 folder.rename(self.root / report_id)
                 for old in self.list_reports()[self.context.max_reports:]:
-                    shutil.rmtree(self.root / old.id)
+                    self.archive.mkdir(exist_ok=True)
+                    directory = self.root / old.id
+                    (directory / "dashboard.json").replace(self.archive / f"{old.id}.json")
+                    shutil.rmtree(directory)
             return summary
 
     def delete(self, report_id: UUID):

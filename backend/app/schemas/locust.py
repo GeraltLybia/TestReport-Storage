@@ -72,3 +72,7 @@ class UploadResult(BaseModel):
     id: str
     message: str
     report: Summary
+
+
+class HistoryRun(Dashboard):
+    has_html: bool

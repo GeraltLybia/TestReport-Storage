@@ -96,4 +96,9 @@ async def test_limits_and_isolation(client, tmp_path):
     assert second["peak_users"] is None
     assert (await client.get(BASE)).json() == [second]
     assert (await client.get(f"{BASE}/{first}/download")).status_code == 404
+    history = (await client.get(BASE + "/history")).json()
+    assert {run["id"]: run["has_html"] for run in history} == {first: False, second["id"]: True}
+    assert all(run["requests"][0]["num_requests"] == 10 for run in history)
+    assert (await client.delete(BASE + "/" + second["id"])).status_code == 200
+    assert [r["id"] for r in (await client.get(BASE + "/history")).json()] == [first]
     assert allure.exists()
