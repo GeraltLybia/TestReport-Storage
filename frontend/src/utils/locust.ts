@@ -38,3 +38,26 @@ export function dashboardQuery(
   }
   return params
 }
+
+export function comparisonRow(
+  label: string,
+  a: number | null,
+  b: number | null,
+  kind: 'volume' | 'rate' | 'latency' | 'errors',
+) {
+  const format = kind === 'rate' ? percent : fmt
+  const delta = a == null || b == null ? null : b - a
+  let change = '—'
+  if (delta != null) {
+    const sign = delta > 0 ? '+' : delta < 0 ? '−' : ''
+    const magnitude = delta && Math.abs(delta) < 0.01 ? '<0,01' : fmt(Math.abs(delta))
+    change = sign + magnitude + (kind === 'rate' ? ' п. п.' : '')
+  }
+  return {
+    label,
+    a: format(a),
+    b: format(b),
+    change,
+    color: kind === 'volume' || !delta ? '' : delta > 0 ? 'worse' : 'better',
+  }
+}

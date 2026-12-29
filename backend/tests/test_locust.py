@@ -324,6 +324,7 @@ async def test_class_tasks_and_endpoint(client):
     assert data["failed_runs"] == 2
     assert data["peak_users"] is None and data["peak_rps"] is None
     assert data["max_run_rps"] == 1
+    assert [(r["num_failures"], r["avg_response_time"]) for r in data["runs"]] == [(1, 90), (1, 90)]
     assert [r["p95"] for r in data["runs"]] == [101, 100]
     assert len(data["operations"]) == 1 and data["operations"][0]["delta"] == 1
     assert data["issues"] == [dict(message="POST /orders · timeout", runs=2, count=2)]

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { loadLocustDashboard, type Endpoint, type LocustAnalytics, type LocustRun } from '../../api/locust'
 import { formatDate, formatDuration } from '../../utils/reports'
-import { dashboardQuery, fmt, percent, scenarioLabel } from '../../utils/locust'
+import { comparisonRow, dashboardQuery, fmt, percent, scenarioLabel } from '../../utils/locust'
 
 const data = ref<LocustAnalytics>()
 const loading = ref(false)
@@ -54,6 +54,35 @@ watch(
 )
 
 const runs = computed(() => data.value?.runs ?? [])
+const pair = ref({ A: '', B: '' })
+watch(runs, (list) => {
+  if (!endpoint.value || list.length < 2) {
+    pair.value = { A: '', B: '' }
+    return
+  }
+  const a = list.find((r) => r.id === pair.value.A)
+  const b = list.find((r) => r.id === pair.value.B) ?? list.find((r) => r !== a)!
+  pair.value = { A: (a ?? list.find((r) => r !== b)!).id, B: b.id }
+})
+const base = computed(() => runs.value.find((r) => r.id === pair.value.A))
+const compared = computed(() => runs.value.find((r) => r.id === pair.value.B))
+function swapRuns() {
+  pair.value = { A: pair.value.B, B: pair.value.A }
+}
+const comparison = computed(() => {
+  const a = base.value
+  const b = compared.value
+  if (!a || !b) return []
+  return [
+    comparisonRow('Запросы', a.num_requests, b.num_requests, 'volume'),
+    comparisonRow('Средний RPS', a.total_rps, b.total_rps, 'volume'),
+    comparisonRow('Ошибки', a.num_failures, b.num_failures, 'errors'),
+    comparisonRow('Доля ошибок', a.rate, b.rate, 'rate'),
+    comparisonRow('Среднее, мс', a.avg_response_time, b.avg_response_time, 'latency'),
+    comparisonRow('P95, мс', a.p95, b.p95, 'latency'),
+    comparisonRow('P99, мс', a.p99, b.p99, 'latency'),
+  ]
+})
 const metrics = computed(() => {
   if (!data.value) return []
   const { total, failed_runs, peak_rps, peak_users } = data.value
@@ -200,12 +229,75 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             >
               <div class="plot">
                 <div class="bar" :class="{ missing: point.missing }" :style="{ height: point.height + '%' }">
-                  <strong>{{ point.label }}</strong>
+                  <strong
+                    ><span v-if="point.run.id === pair.A">A · </span
+                    ><span v-else-if="point.run.id === pair.B">B · </span>{{ point.label }}</strong
+                  >
                 </div>
               </div>
               <span>{{ formatDate(point.run.start_time) }}</span>
             </component>
           </div>
+        </section>
+        <section class="panel">
+          <header class="panel-header">
+            <h2 class="panel-title">Сравнение прогонов</h2>
+            <strong v-if="endpoint" class="target">{{ endpoint.method }} {{ endpoint.name }}</strong>
+          </header>
+          <span v-if="!endpoint" class="kpi-note"
+            >Выберите эндпоинт в фильтрах или нажмите на операцию в таблице ниже.</span
+          >
+          <span v-else-if="!base || !compared" class="kpi-note"
+            >Для сравнения нужны два прогона с этим эндпоинтом. Попробуйте расширить период или снять другие
+            фильтры.</span
+          >
+          <template v-else>
+            <div class="pair">
+              <div v-for="(run, side) in { A: base, B: compared }" :key="side" class="filter-field">
+                <label :for="'run-' + side">{{
+                  side === 'A' ? 'A · Базовый прогон' : 'B · Сравниваемый прогон'
+                }}</label>
+                <span class="select-wrap">
+                  <select :id="'run-' + side" v-model="pair[side]">
+                    <option
+                      v-for="r in runs"
+                      :key="r.id"
+                      :value="r.id"
+                      :disabled="r.id === pair[side === 'A' ? 'B' : 'A']"
+                    >
+                      {{ formatDate(r.start_time) }} · {{ r.name }} · {{ r.id.slice(-8) }}
+                    </option>
+                  </select>
+                </span>
+                <span class="context">
+                  {{ run.host || 'Хост неизвестен' }} · {{ scenarioLabel(run) }} ·
+                  <RouterLink v-if="run.has_html" :to="reportPath(run)">Отчёт ↗</RouterLink>
+                  <span v-else>HTML удалён</span>
+                </span>
+              </div>
+              <button class="filter-reset" @click="swapRuns">⇄ Поменять местами</button>
+            </div>
+            <div class="scroll" aria-live="polite">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Метрика</th>
+                    <th>A</th>
+                    <th>B</th>
+                    <th>Разница (B − A)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in comparison" :key="row.label">
+                    <td>{{ row.label }}</td>
+                    <td>{{ row.a }}</td>
+                    <td>{{ row.b }}</td>
+                    <td :class="row.color">{{ row.change }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </template>
         </section>
         <section class="panel">
           <h2 class="panel-title">Операции по хостам и сценариям</h2>
@@ -249,8 +341,8 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             </table>
           </div>
           <span class="kpi-note"
-            >Δ P95 показывает изменение относительно предыдущего запуска той же операции в выборке. Прочерк означает,
-            что данных для сравнения нет.</span
+            >Δ P95 в этой таблице сравнивает два последних прогона каждой операции независимо от выбора A и B. Прочерк
+            означает, что данных для сравнения нет.</span
           >
         </section>
         <section v-if="data.issues.length" class="panel">
@@ -275,7 +367,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
           </div>
         </section>
         <section class="panel">
-          <h2 class="panel-title">Сравнение прогонов</h2>
+          <h2 class="panel-title">Прогоны</h2>
           <div class="scroll">
             <table>
               <thead>
@@ -318,6 +410,22 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
 <style scoped src="../../assets/style/views/reports/DashboardView.css"></style>
 <style scoped src="../../assets/style/components/reports/ReportsDashboard.css"></style>
 <style scoped>
+.pair {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pair button {
+  justify-self: start;
+}
+.context {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .target {
   overflow-wrap: anywhere;
   color: var(--accent-strong);

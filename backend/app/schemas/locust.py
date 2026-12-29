@@ -151,6 +151,8 @@ class RunPoint(Scenario):
     end_time: datetime
     has_html: bool
     num_requests: int
+    num_failures: int
+    avg_response_time: float | None = Field(description="Среднее время ответа в мс")
     rate: float | None = Field(description="Доля ошибок в процентах")
     total_rps: float
     peak_users: int | None

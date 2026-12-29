@@ -46,6 +46,8 @@ def point(run: HistoryRun, stats: RequestStats) -> RunPoint:
         tasks_by_class=run.tasks_by_class,
         peak_users=run.peak_users if stats is run.total else None,
         num_requests=stats.num_requests,
+        num_failures=stats.num_failures,
+        avg_response_time=stats.avg_response_time,
         total_rps=stats.total_rps,
         p95=stats.p95,
         p99=stats.p99,

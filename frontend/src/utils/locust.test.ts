@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { dashboardQuery, percent } from './locust'
+import { comparisonRow, dashboardQuery, percent } from './locust'
 
 it('omits empty dashboard filters', () => {
   expect(dashboardQuery('', '', '', null, '', '').toString()).toBe('')
@@ -21,4 +21,12 @@ it('sends an exclusive next local midnight and encodes the host and scenario', (
 })
 it('distinguishes missing, zero and small nonzero error rates', () => {
   expect([null, 0, 0.001].map(percent)).toEqual(['—', '0%', '<0,01%'])
+})
+
+it('compares B against A and keeps missing values distinct from zero', () => {
+  expect(comparisonRow('P95', 110, 780, 'latency')).toMatchObject({ change: '+670', color: 'worse' })
+  expect(comparisonRow('P95', 780, 110, 'latency')).toMatchObject({ change: '−670', color: 'better' })
+  expect(comparisonRow('P95', null, 0, 'latency')).toMatchObject({ a: '—', b: '0', change: '—', color: '' })
+  expect(comparisonRow('RPS', 20, 100, 'volume')).toMatchObject({ change: '+80', color: '' })
+  expect(comparisonRow('Ошибки', 0, 5, 'rate')).toMatchObject({ change: '+5 п. п.', b: '5%' })
 })

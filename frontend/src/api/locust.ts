@@ -38,7 +38,7 @@ export interface LocustRun
   extends
     Scenario,
     Pick<LocustReport, 'id' | 'name' | 'host' | 'locustfile' | 'start_time' | 'end_time' | 'peak_users'>,
-    Pick<Stats, 'num_requests' | 'total_rps' | 'p95' | 'p99'> {
+    Pick<Stats, 'num_requests' | 'num_failures' | 'avg_response_time' | 'total_rps' | 'p95' | 'p99'> {
   has_html: boolean
   rate: number | null
 }
