@@ -8,12 +8,13 @@ from typing import Literal
 from pydantic import BaseModel
 
 from ..schemas.locust import Dashboard, HistoryRun
+from .locust_parser import parse_report
 
 logger = logging.getLogger(__name__)
 
 
 class IndexData(BaseModel):
-    version: Literal[1]
+    version: Literal[2]
     limit: int
     sources: tuple[int, int]
     runs: list[HistoryRun]
@@ -25,6 +26,32 @@ def as_run(data: Dashboard, has_html: bool) -> HistoryRun:
 
 def newest(run: HistoryRun):
     return run.start_time.timestamp(), run.created_at.timestamp(), run.id
+
+
+def atomic_write(path: Path, model: BaseModel):
+    handle = NamedTemporaryFile(dir=path.parent, delete=False)
+    temp = Path(handle.name)
+    try:
+        with handle:
+            handle.write(model.model_dump_json().encode())
+        temp.replace(path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def read_dashboard(path: Path) -> Dashboard:
+    data = Dashboard.model_validate_json(path.read_bytes())
+    # Older summaries have no class metadata. Preserve the original upload time and metrics.
+    html = path.parent / "report.html"
+    if "tasks_by_class" not in data.model_fields_set and html.is_file():
+        try:
+            parsed = parse_report(html, data.name, data.id)
+        except (ValueError, TypeError, OverflowError, OSError):
+            logger.warning("Cannot recover Locust scenario from %s", html)
+        else:
+            data.tasks_by_class = parsed.tasks_by_class
+            atomic_write(path, data)
+    return data
 
 
 class LocustIndex:
@@ -68,7 +95,7 @@ class LocustIndex:
                 if path.parent.name.startswith("."):
                     continue
                 try:
-                    data = Dashboard.model_validate_json(path.read_bytes())
+                    data = read_dashboard(path)
                     available = path.parent != self.archive and (path.parent / "report.html").is_file()
                     yield as_run(data, available)
                 except (OSError, ValueError):
@@ -76,15 +103,8 @@ class LocustIndex:
 
     def save(self, runs: list[HistoryRun]) -> list[HistoryRun]:
         selected = sorted(runs, key=newest, reverse=True)[: self.limit]
-        index = IndexData(version=1, limit=self.limit, sources=self._sources(), runs=selected)
-        handle = NamedTemporaryFile(dir=self.path.parent, delete=False)
-        temp = Path(handle.name)
-        try:
-            with handle:
-                handle.write(index.model_dump_json().encode())
-            temp.replace(self.path)
-        finally:
-            temp.unlink(missing_ok=True)
+        index = IndexData(version=2, limit=self.limit, sources=self._sources(), runs=selected)
+        atomic_write(self.path, index)
         self._cached = index
         self._stamp = self._file_stamp()
         return index.runs

@@ -103,7 +103,7 @@ Supported standalone HTML files contain JSON in `window.templateArgs` and an `Ag
 Originals and summaries live in `APP_STORAGE_ROOT/locust`. Locust keeps the
 `APP_LOCUST_MAX_REPORTS` most recent HTML uploads. Both `APP_MAX_UPLOAD_SIZE_MB` and the nginx 100 MB request limit apply.
 The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboard aggregates indexed
-runs and filters by host, script and date. Automatic HTML eviction keeps metrics in `locust/history`.
+runs and filters by host, class, task, endpoint and date. Automatic HTML eviction keeps metrics in `locust/history`.
 Explicit deletion removes the report and its metrics.
 
 ### Upload and inspect a report
@@ -151,13 +151,23 @@ The service caches the index in memory and rebuilds it when missing, invalid, ou
 
 The UI calls `GET /api/locust/reports/dashboard`. The backend returns `total`, compact chart points in `runs`, operation aggregates in `operations` and grouped errors in `issues`. The fields `indexed`, `hosts` and `files` describe the unfiltered index. Use `/history` for per-run details.
 
-All filters are optional. Match `host` and `locustfile` exactly. Supply timezone-aware start times with an inclusive `start_from` and exclusive `start_before`. The UI converts local calendar days to UTC.
+### Selecting a scenario and endpoint
+
+- `user_class` and `task` select runs containing the specified Locust class and task function from `tasks.per_class`. Selecting a class narrows the available functions. HTML does not map functions to individual requests. The legacy `locustfile` filter remains available.
+- Choose an endpoint from the list or click an operation. Supply both `method` and `endpoint` with the exact Locust request name. Runs without this operation are excluded. Totals, chart points and failures cover only that operation. Run-wide exceptions and peaks are omitted. `max_run_rps` is the highest mean RPS across matching runs.
+- Select a baseline A and a run B from the filtered runs for the endpoint. The two most recent runs are selected by default. Differences are B − A, with error rate changes in percentage points. Relative change is (B − A) / A × 100%. A dash indicates a zero baseline or missing data. The chart and summary still cover all filtered runs.
+- The index upgrade recovers `tasks_by_class` from existing HTML. Older archived runs without HTML or task data remain visible without class or task filters.
+
+Match `host` exactly. Supply timezone-aware start times with an inclusive `start_from` and exclusive `start_before`. The UI converts local calendar days to UTC.
 
 ```bash
 API="${REPORT_STORAGE_URL:-http://localhost:8080}/api/locust/reports"
 curl -fsSG "$API/dashboard" \
   --data-urlencode 'host=https://stand.example.org' \
-  --data-urlencode 'locustfile=locustfile.py' \
+  --data-urlencode 'user_class=OrderUser' \
+  --data-urlencode 'task=list_orders' \
+  --data-urlencode 'method=GET' \
+  --data-urlencode 'endpoint=/orders' \
   --data-urlencode 'start_from=2026-04-01T00:00:00Z' \
   --data-urlencode 'start_before=2026-05-01T00:00:00Z'
 ```

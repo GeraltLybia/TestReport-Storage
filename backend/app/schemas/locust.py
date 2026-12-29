@@ -45,6 +45,7 @@ class Sample(BaseModel):
 
 
 class TemplateArgs(BaseModel):
+    tasks: dict | None = None
     is_report: Literal[True]
     host: str | None = None
     locustfile: str
@@ -81,6 +82,7 @@ _SUMMARY = {
 }
 _DETAIL = {
     **_SUMMARY,
+    "tasks_by_class": {"OrderUser": ["list_orders"]},
     "requests": [{**_SUMMARY["total"], "name": "/orders", "method": "GET"}],
     "failures": [{"method": "GET", "name": "/orders", "error": "HTTP 503", "occurrences": 3}],
     "exceptions": [],
@@ -106,6 +108,9 @@ class Summary(BaseModel):
 class Dashboard(Summary):
     model_config = ConfigDict(json_schema_extra={"example": _DETAIL})
 
+    tasks_by_class: dict[str, list[str]] = Field(
+        default_factory=dict, description="Функции задач по классам Locust"
+    )
     requests: list[RequestStats]
     failures: list[Failure]
     exceptions: list[ExceptionStats]
@@ -133,7 +138,11 @@ class HistoryRun(Dashboard):
     has_html: bool = Field(description="Доступен оригинал для просмотра и скачивания")
 
 
-class RunPoint(BaseModel):
+class Scenario(BaseModel):
+    tasks_by_class: dict[str, list[str]]
+
+
+class RunPoint(Scenario):
     id: str
     name: str
     host: str | None
@@ -142,6 +151,8 @@ class RunPoint(BaseModel):
     end_time: datetime
     has_html: bool
     num_requests: int
+    num_failures: int
+    avg_response_time: float | None = Field(description="Среднее время ответа в мс")
     rate: float | None = Field(description="Доля ошибок в процентах")
     total_rps: float
     peak_users: int | None
@@ -156,9 +167,8 @@ class LocustTotals(BaseModel):
     rate: float | None = Field(description="Доля ошибок в процентах, null при отсутствии запросов")
 
 
-class OperationTotals(LocustTotals):
+class OperationTotals(LocustTotals, Scenario):
     host: str | None
-    locustfile: str
     method: str
     name: str
     count: int
@@ -172,7 +182,16 @@ class IssueTotals(BaseModel):
     count: int
 
 
+class Endpoint(BaseModel):
+    method: str
+    name: str
+
+
 class LocustAnalytics(BaseModel):
+    classes: list[str]
+    tasks: list[str] = Field(description="Задачи выбранного класса или всех классов")
+    endpoints: list[Endpoint] = Field(description="Операции доступных прогонов до фильтрации по эндпоинту")
+    max_run_rps: float | None = Field(description="Максимум среднего RPS среди выбранных прогонов")
     indexed: int = Field(description="Число прогонов до фильтрации")
     hosts: list[str]
     files: list[str]
