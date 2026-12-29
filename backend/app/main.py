@@ -121,6 +121,10 @@ def create_app() -> FastAPI:
             ),
         },
         {
+            "name": "jira",
+            "description": "Баги в Jira по упавшим тестам отчёта: черновик, создание, связи с задачами.",
+        },
+        {
             "name": "system",
             "description": "Служебные endpoint'ы для проверки состояния сервиса.",
         },
