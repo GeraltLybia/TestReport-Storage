@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ReportUpload from '../../components/common/layout/ReportUpload.vue'
 import EntityToolbar, { type ToolbarMenuItem } from '../../components/common/layout/EntityToolbar.vue'
 import { deleteLocust, listLocust, locustUrl, uploadLocust, type LocustReport } from '../../api/locust'
 import { percent } from '../../utils/locust'
@@ -14,7 +15,6 @@ const filter = ref('Все')
 const collapsed = ref(false)
 const busy = ref(false)
 const error = ref('')
-const input = ref<HTMLInputElement>()
 const active = computed(() => reports.value.find((r) => r.id === route.params.reportId) ?? reports.value[0])
 const filtered = computed(() =>
   reports.value.filter((r) => {
@@ -60,10 +60,11 @@ async function refresh(action?: () => Promise<string | void>) {
 }
 onMounted(() => refresh())
 
-function upload() {
-  const file = input.value?.files?.[0]
-  if (!file || !input.value) return
-  input.value.value = ''
+function upload(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  input.value = ''
   refresh(async () => (await uploadLocust(file)).id)
 }
 
@@ -92,13 +93,10 @@ const menu = computed<ToolbarMenuItem[]>(() => {
 </script>
 <template>
   <div class="reports-view">
+    <ReportUpload format="Locust" :uploading="busy" @upload="upload" />
     <header class="reports-head">
-      <div>
-        <h1>Отчёты Locust</h1>
-        <p>В хранилище · {{ reports.length }}</p>
-      </div>
-      <input ref="input" type="file" accept=".html" hidden @change="upload" />
-      <button class="upload" :disabled="busy" @click="input?.click()">Загрузить HTML</button>
+      <h1>Отчёты Locust</h1>
+      <p>В хранилище · {{ reports.length }}</p>
     </header>
     <div v-if="error" class="reports-view-error" role="alert">
       <p>{{ error }}</p>
@@ -222,26 +220,6 @@ const menu = computed<ToolbarMenuItem[]>(() => {
 <style scoped src="../../assets/style/components/reports/ReportListItem.css"></style>
 <style scoped src="../../assets/style/components/reports/ReportViewer.css"></style>
 <style scoped>
-.reports-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-.upload {
-  border: none;
-  border-radius: 10px;
-  padding: 0.7rem 1rem;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.upload:disabled {
-  opacity: 0.6;
-}
 .segmented {
   grid-template-columns: 0.6fr 1fr 1fr;
 }

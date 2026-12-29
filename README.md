@@ -86,17 +86,33 @@ Pass rate с риском, тренд последних прогонов по �
 
 ## Нагрузочные тесты Locust
 
-В меню **Locust → Отчёты** можно загрузить, открыть, скачать и удалить HTML.
-**Locust → Дашборд** показывает прогоны стенда, RPS, число пользователей, задержки и ошибки по операциям.
-Для загрузки из CI отправляйте файл на адрес сервиса нужного стенда.
+Каждый экземпляр сервиса собирает историю своего стенда. Для Locust достаточно одного автономного HTML с данными в `window.templateArgs`. Сервис извлекает показатели при загрузке.
+
+| Страница | Что доступно |
+| --- | --- |
+| [Allure → Отчёты](http://localhost:8080/reports) | В боковом меню **Загрузить Allure** принимает ZIP |
+| [Locust → Отчёты](http://localhost:8080/locust/reports) | **Загрузить Locust** принимает HTML. Слева можно найти прогон по имени, хосту, дате или ID, справа открывается оригинал |
+| [Locust → Дашборд](http://localhost:8080/locust/dashboard) | Динамика RPS, P95, P99, доли ошибок и числа пользователей. Фильтры по хосту, сценарию и датам действуют на весь дашборд |
+
+### Загрузка из CI
+
+Сформируйте отчёт с помощью `locust --html report.html` вместе с обычными параметрами запуска. Укажите в `REPORT_STORAGE_URL` адрес хранилища нужного стенда. Команда ниже использует локальный Docker Compose по умолчанию.
 
 ```bash
-curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
+curl -fsS -F 'file=@report.html' "${REPORT_STORAGE_URL:-http://localhost:8080}/api/locust/reports/upload"
 ```
+
+Ответ содержит `id`, `message` и сводку `report`. Отчёт открывается по пути `/locust/reports/{id}`.
+Каждая загрузка создаёт новую запись, даже если этот файл уже отправлялся.
+
+По умолчанию сервис хранит 10 последних HTML отдельно от 10 отчётов Allure. При автоматической ротации показатели Locust остаются на дашборде. Ручное удаление через меню отчёта удаляет также его показатели.
+
+[Swagger для Locust](http://localhost:8080/docs#/locust) · [Примеры запросов и разбор ошибок](./README.ru.md#отчёты-locust)
 
 ## Как это работает
 
 ```
+Locust HTML ─► /api/locust/reports/upload ► storage/locust/<id>/ ► оригинал и история нагрузки
 Allure ZIP ──► /api/reports/upload ──► storage/reports/<id>/   ──► просмотр, результаты тестов
 history.jsonl ► /api/history ───────► storage/history_index.json ► дашборд, прогоны, детали тестов
 openapi.json / schema.graphql + отчёты ──► разбор log-вложений ──► storage/coverage/<id>/

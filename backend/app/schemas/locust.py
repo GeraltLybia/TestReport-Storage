@@ -11,12 +11,20 @@ class RequestStats(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
     name: str
     method: str
-    num_requests: Count
-    num_failures: Count
-    total_rps: Metric
-    avg_response_time: Metric | None
-    p95: Metric | None = Field(None, validation_alias="response_time_percentile_0.95")
-    p99: Metric | None = Field(None, validation_alias="response_time_percentile_0.99")
+    num_requests: Count = Field(description="Всего запросов, включая неуспешные")
+    num_failures: Count = Field(description="Неуспешные запросы")
+    total_rps: Metric = Field(description="Среднее число запросов в секунду за прогон")
+    avg_response_time: Metric | None = Field(description="Среднее время ответа в мс")
+    p95: Metric | None = Field(
+        None,
+        validation_alias="response_time_percentile_0.95",
+        description="95-й перцентиль времени ответа в мс",
+    )
+    p99: Metric | None = Field(
+        None,
+        validation_alias="response_time_percentile_0.99",
+        description="99-й перцентиль времени ответа в мс",
+    )
 
 
 class Failure(BaseModel):
@@ -48,31 +56,78 @@ class TemplateArgs(BaseModel):
     history: list[Sample] = []
 
 
+_REPORT_ID = "c31462c6-eb96-43b4-9ed8-11f977477342"
+_SUMMARY = {
+    "id": _REPORT_ID,
+    "name": "report.html",
+    "size": 912743,
+    "created_at": "2026-04-06T14:03:00Z",
+    "host": "https://stand.example.org",
+    "locustfile": "locustfile.py",
+    "start_time": "2026-04-06T14:01:00Z",
+    "end_time": "2026-04-06T14:02:00Z",
+    "peak_users": 10,
+    "peak_rps": 15,
+    "total": {
+        "name": "Aggregated",
+        "method": "",
+        "num_requests": 600,
+        "num_failures": 3,
+        "total_rps": 10,
+        "avg_response_time": 109.2,
+        "p95": 160,
+        "p99": 190,
+    },
+}
+_DETAIL = {
+    **_SUMMARY,
+    "requests": [{**_SUMMARY["total"], "name": "/orders", "method": "GET"}],
+    "failures": [{"method": "GET", "name": "/orders", "error": "HTTP 503", "occurrences": 3}],
+    "exceptions": [],
+}
+
+
 class Summary(BaseModel):
+    model_config = ConfigDict(json_schema_extra={"example": _SUMMARY})
+
     id: str
     name: str
-    size: int
-    created_at: datetime
+    size: int = Field(description="Размер исходного HTML в байтах")
+    created_at: datetime = Field(description="Время загрузки отчёта")
     host: str | None
     locustfile: str
     start_time: datetime
     end_time: datetime
     total: RequestStats
-    peak_users: int | None
-    peak_rps: float | None
+    peak_users: int | None = Field(description="Максимум пользователей по точкам истории, null без истории")
+    peak_rps: float | None = Field(description="Максимальный RPS по точкам истории, null без истории")
 
 
 class Dashboard(Summary):
+    model_config = ConfigDict(json_schema_extra={"example": _DETAIL})
+
     requests: list[RequestStats]
     failures: list[Failure]
     exceptions: list[ExceptionStats]
 
 
 class UploadResult(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "id": _REPORT_ID,
+                "message": "Отчёт Locust загружен",
+                "report": _SUMMARY,
+            }
+        }
+    )
+
     id: str
     message: str
     report: Summary
 
 
 class HistoryRun(Dashboard):
-    has_html: bool
+    model_config = ConfigDict(json_schema_extra={"example": {**_DETAIL, "has_html": True}})
+
+    has_html: bool = Field(description="Доступен оригинал для просмотра и скачивания")

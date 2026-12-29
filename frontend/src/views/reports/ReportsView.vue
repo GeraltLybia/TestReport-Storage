@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ReportUpload from '../../components/common/layout/ReportUpload.vue'
 
 import ReportsSidebar from '../../components/common/reports/ReportsSidebar.vue'
 import ReportViewer from '../../components/common/reports/ReportViewer.vue'
@@ -12,6 +13,8 @@ const {
   handleDeleteReport,
   handleDownloadReport,
   handleHistoryUpload,
+  handleUploadReport,
+  uploading,
   historyInfo,
   loading,
   loadReports,
@@ -86,6 +89,7 @@ watch(
 
 <template>
   <div class="reports-view">
+    <ReportUpload format="Allure" :uploading="uploading" @upload="handleUploadReport" />
     <header class="reports-head">
       <div>
         <h1>Отчёты</h1>

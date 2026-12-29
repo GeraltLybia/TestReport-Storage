@@ -1,6 +1,6 @@
 # TestReport Storage
 
-Веб-приложение для хранения и просмотра тестовых отчетов Allure.
+Веб-приложение для хранения и анализа отчётов Allure и Locust.
 
 Это независимый продукт для хранения, просмотра и анализа тестовых отчетов, сгенерированных Allure Report, включая отчеты из экосистемы [allure-framework/allure3](https://github.com/allure-framework/allure3).
 
@@ -99,17 +99,51 @@ Frontend dev server: `http://localhost:5173`
 После автоматической очистки HTML метрики сохраняются в `locust/history`. Ручное удаление отчёта удаляет и его метрики.
 Среднее время взвешивается по количеству запросов. Изменение P95 считается между двумя последними запусками одной операции на одном хосте с одним файлом сценария.
 
+### Загрузка и просмотр
+
+Кнопка в боковом меню доступна только на странице отчётов. Для Allure откройте `/reports` и выберите ZIP. Для Locust откройте `/locust/reports`, нажмите **Загрузить Locust** и выберите HTML. Слева доступны поиск и фильтр ошибок. Справа открывается выбранный отчёт, в меню «…» доступны скачивание и удаление.
+
+В [Swagger UI](http://localhost:8080/docs#/locust) раскройте **POST /api/locust/reports/upload**, нажмите **Try it out**, выберите файл в поле `file` и нажмите **Execute**. Скопируйте `id` из ответа в параметр `report_id` нужного запроса.
+
+### Пример для CI
+
+Добавьте `--html report.html` к запуску Locust. После завершения теста отправьте файл на адрес хранилища соответствующего стенда. Пример использует Bash, curl и jq. Повторная отправка файла создаёт новый прогон.
+
 ```bash
-curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
+BASE_URL="${REPORT_STORAGE_URL:-http://localhost:8080}"
+API="$BASE_URL/api/locust/reports"
+RESULT=$(curl -fsS -F 'file=@report.html' "$API/upload") || exit 1
+ID=$(printf '%s' "$RESULT" | jq -er '.id') || exit 1
+printf '%s/locust/reports/%s\n' "$BASE_URL" "$ID"
+curl -fsS "$API/$ID/dashboard" | jq '.total'
+curl -fsS "$API/$ID/download" -o "locust-$ID.html"
+curl -fsS "$API/history" | jq 'map({start_time, host, has_html, rps: .total.total_rps})'
 ```
 
-- `POST /api/locust/reports/upload` → `{id, message, report}`
-- `GET /api/locust/reports`
-- `GET /api/locust/reports/history`
-- `GET /api/locust/reports/{id}/dashboard`
-- `GET /api/locust/reports/{id}/view`
-- `GET /api/locust/reports/{id}/download`
-- `DELETE /api/locust/reports/{id}`
+### Маршруты
+
+Все пути в таблице указаны относительно `/api/locust/reports`.
+
+| Метод и путь | Результат |
+| --- | --- |
+| `POST /upload` | Форма `multipart/form-data`, одно поле `file`. Ответ 200 содержит `id`, `message`, `report` |
+| `GET` без суффикса | Сводки доступных HTML от последней загрузки к первой |
+| `GET /history` | Все прогоны по убыванию времени старта. При `has_html=false` доступны только показатели |
+| `GET /{report_id}/dashboard` | Итоги `total`, операции `requests`, ошибки `failures` и исключения `exceptions` одного доступного отчёта |
+| `GET /{report_id}/view` | HTML для изолированного просмотра в браузере |
+| `GET /{report_id}/download` | Исходный файл без изменений, `application/octet-stream` |
+| `DELETE /{report_id}` | Удаляет оригинал и показатели прогона. Возвращает `message` |
+
+### Диагностика
+
+| HTTP | Что проверить |
+| --- | --- |
+| 400 | Нужен автономный файл `.html` с JSON в `window.templateArgs`, признаком `is_report: true` и одной строкой `Aggregated` |
+| 404 | Проверьте UUID на нужном стенде и `has_html` в истории. Оригинал мог быть удалён при ротации |
+| 413 | Проверьте лимит размера файла на бэкенде и лимит тела запроса на прокси. Nginx может вернуть HTML вместо JSON |
+| 422 | При загрузке проверьте поле `file`, в запросах по ID укажите корректный UUID |
+
+Архив `locust/history` сохраняет метрики без ограничения `APP_MAX_REPORTS`. При резервном копировании включайте весь каталог `locust`.
 
 ## History API
 - `GET /api/history` - скачать текущий `history.jsonl`
@@ -161,11 +195,11 @@ curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
 Переменные окружения backend:
 - `APP_STORAGE_ROOT` - путь к директории хранения (по умолчанию: `storage`)
 - `APP_MAX_REPORTS` - максимальное количество хранимых отчетов (по умолчанию: `10`)
-- `APP_MAX_UPLOAD_SIZE_MB` - максимальный размер загружаемого ZIP (по умолчанию: `512`)
+- `APP_MAX_UPLOAD_SIZE_MB` - максимальный размер файла ZIP или HTML (по умолчанию: `512`)
 - `APP_HISTORY_MAX_FILE_SIZE_MB` - максимальный размер `history.jsonl` (по умолчанию: `100`)
 - `APP_MAX_INDEXED_RUNS` - сколько последних прогонов держать в индексе истории (по умолчанию: `1000`)
 - `APP_CORS_ORIGINS` - разрешенные origin через запятую, если UI и backend на разных хостах
 
 Поведение ротации:
-- После загрузки нового отчета, если общее количество превышает `APP_MAX_REPORTS`,
+- После загрузки нового отчета, если количество отчётов этого типа превышает `APP_MAX_REPORTS`,
   автоматически удаляются самые старые директории отчетов.

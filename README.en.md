@@ -1,6 +1,6 @@
 # TestReport Storage
 
-Web application for storing and viewing Allure test reports, with quality analytics over run history
+Web application for storing and viewing Allure and Locust reports, with quality analytics over run history
 and API coverage measurement (REST via OpenAPI, GraphQL via schema) built from test logs.
 
 ![Quality dashboard](docs/screenshots/dashboard.png)
@@ -104,17 +104,41 @@ The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboar
 runs and filters by host, script and date. Automatic HTML eviction keeps metrics in `locust/history`.
 Explicit deletion removes the report and its metrics.
 
+### Upload and inspect a report
+
+The sidebar upload button appears only on report pages. Use **Allure → Отчёты** for ZIP files and **Locust → Отчёты** for HTML. Select a run on the left to open it on the right. The toolbar menu offers download and deletion.
+
+In [Swagger UI](http://localhost:8080/docs#/locust), expand **POST /api/locust/reports/upload**, click **Try it out**, select the HTML in `file` and click **Execute**. Use the returned `id` as `report_id` for subsequent requests.
+
+### CI example
+
+Add `--html report.html` to your Locust command. After the test, run the following with Bash, curl and jq. Set `REPORT_STORAGE_URL` to the storage service for the target environment. Repeated uploads create separate runs.
+
 ```bash
-curl -f -F "file=@report.html" http://localhost:8080/api/locust/reports/upload
+BASE_URL="${REPORT_STORAGE_URL:-http://localhost:8080}"
+API="$BASE_URL/api/locust/reports"
+RESULT=$(curl -fsS -F 'file=@report.html' "$API/upload") || exit 1
+ID=$(printf '%s' "$RESULT" | jq -er '.id') || exit 1
+printf '%s/locust/reports/%s\n' "$BASE_URL" "$ID"
+curl -fsS "$API/$ID/dashboard" | jq '.total'
+curl -fsS "$API/$ID/download" -o "locust-$ID.html"
+curl -fsS "$API/history" | jq 'map({start_time, host, has_html, rps: .total.total_rps})'
 ```
 
-- `POST /api/locust/reports/upload` → `{id, message, report}`
-- `GET /api/locust/reports`
-- `GET /api/locust/reports/history`
-- `GET /api/locust/reports/{id}/dashboard`
-- `GET /api/locust/reports/{id}/view`
-- `GET /api/locust/reports/{id}/download`
-- `DELETE /api/locust/reports/{id}`
+### Routes under `/api/locust/reports`
+
+| Method and suffix | Result |
+| --- | --- |
+| `POST /upload` | Send one multipart field `file`. HTTP 200 returns `id`, `message` and `report` |
+| `GET` without suffix | Available reports by upload time, newest first |
+| `GET /history` | All runs by start time, newest first. Archived runs have `has_html=false` |
+| `GET /{report_id}/dashboard` | Totals, requests, failures and exceptions for one available report |
+| `GET /{report_id}/view` | Sandboxed HTML preview |
+| `GET /{report_id}/download` | Unmodified original as `application/octet-stream` |
+| `DELETE /{report_id}` | Delete the original and its metrics, returning `message` |
+
+**Errors.** Check the HTML export and its `Aggregated` row for 400, the UUID and `has_html` for 404, both proxy and backend limits for 413, and the multipart field name or UUID syntax for 422.
+The `locust/history` metrics archive is independent of `APP_MAX_REPORTS`. Include the entire `locust` directory in backups.
 
 ## History API
 - `GET /api/history` - download the current `history.jsonl`
@@ -166,11 +190,11 @@ How the data is used:
 Backend environment variables:
 - `APP_STORAGE_ROOT` - storage directory path (default: `storage`)
 - `APP_MAX_REPORTS` - maximum number of stored reports (default: `10`)
-- `APP_MAX_UPLOAD_SIZE_MB` - maximum uploaded ZIP size (default: `512`)
+- `APP_MAX_UPLOAD_SIZE_MB` - maximum ZIP or HTML upload size (default: `512`)
 - `APP_HISTORY_MAX_FILE_SIZE_MB` - maximum `history.jsonl` size (default: `100`)
 - `APP_MAX_INDEXED_RUNS` - how many latest runs the history index keeps (default: `1000`)
 - `APP_CORS_ORIGINS` - comma-separated allowed origins when UI and backend run on different hosts
 
 Retention behavior:
-- After uploading a new report, if the total count exceeds `APP_MAX_REPORTS`,
+- After uploading a new report, if the count for that report type exceeds `APP_MAX_REPORTS`,
   the oldest report directories are removed automatically.

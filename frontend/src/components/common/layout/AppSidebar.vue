@@ -2,7 +2,7 @@
 import { useReports } from '../../../composables/useReports'
 import { useTheme } from '../../../composables/useTheme'
 
-const { handleUploadReport, reports, uploading } = useReports()
+const { reports } = useReports()
 const { theme } = useTheme()
 </script>
 
@@ -87,14 +87,7 @@ const { theme } = useTheme()
     </nav>
 
     <div class="app-sidebar-footer">
-      <label class="app-upload" :class="{ 'app-upload--busy': uploading }" title="Allure-отчёт в ZIP-архиве">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 16V4M7 9l5-5 5 5" />
-          <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-        </svg>
-        <span>{{ uploading ? 'Загрузка…' : 'Загрузить Allure' }}</span>
-        <input type="file" accept=".zip" :disabled="uploading" @change="handleUploadReport" />
-      </label>
+      <div id="report-upload"></div>
 
       <div class="app-theme" role="group" aria-label="Тема оформления">
         <button type="button" aria-label="Светлая тема" :aria-pressed="theme === 'light'" @click="theme = 'light'">

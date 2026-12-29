@@ -102,3 +102,24 @@ async def test_limits_and_isolation(client, tmp_path):
     assert (await client.delete(BASE + "/" + second["id"])).status_code == 200
     assert [r["id"] for r in (await client.get(BASE + "/history")).json()] == [first]
     assert allure.exists()
+
+
+async def test_locust_openapi(client):
+    spec = (await client.get("/openapi.json")).json()
+    paths = spec["paths"]
+    assert len(paths) == 7
+    for operations in paths.values():
+        for operation in operations.values():
+            assert operation["description"] and operation["summary"]
+            assert operation["tags"] == ["locust"]
+    post = paths[BASE + "/upload"]["post"]
+    ref = post["requestBody"]["content"]["multipart/form-data"]["schema"]["$ref"]
+    schemas = spec["components"]["schemas"]
+    assert schemas[ref.split("/")[-1]]["properties"]["file"]["format"] == "binary"
+    assert {"200", "400", "413", "422"} <= post["responses"].keys()
+    assert schemas["UploadResult"]["example"]["report"]["total"]["p95"] == 160
+    assert schemas["HistoryRun"]["example"]["has_html"] is True
+    for suffix, mime in [("view", "text/html"), ("download", "application/octet-stream")]:
+        responses = paths[f"{BASE}/{{report_id}}/{suffix}"]["get"]["responses"]
+        assert mime in responses["200"]["content"]
+        assert "404" in responses
