@@ -32,6 +32,18 @@ const router = createRouter({
       name: 'run-by-id',
       component: () => import('../views/runs/RunsView.vue'),
     },
+    { path: '/locust/dashboard/:reportId', redirect: '/locust/dashboard' },
+    { path: '/locust', redirect: '/locust/dashboard' },
+    {
+      path: '/locust/dashboard',
+      name: 'locust-dashboard',
+      component: () => import('../views/locust/LocustDashboard.vue'),
+    },
+    {
+      path: '/locust/reports/:reportId?',
+      name: 'locust-reports',
+      component: () => import('../views/locust/LocustView.vue'),
+    },
     {
       path: '/coverage',
       name: 'coverage',

@@ -22,6 +22,8 @@ def get_storage_context() -> StorageContext:
         max_history_file_size_bytes=settings.max_history_file_size_bytes,
         max_upload_size_bytes=settings.max_upload_size_bytes,
         max_indexed_runs=settings.max_indexed_runs,
+        locust_max_reports=settings.locust_max_reports,
+        locust_max_indexed_runs=settings.locust_max_indexed_runs,
     )
 
 
@@ -58,3 +60,10 @@ def get_jira_service():
     from .services.jira.service import JiraService
 
     return JiraService(get_storage_context(), get_jira_settings())
+
+
+@lru_cache(maxsize=1)
+def get_locust_storage():
+    from .services.locust import LocustStorage
+
+    return LocustStorage(get_storage_context())

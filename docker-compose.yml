@@ -4,7 +4,10 @@ services:
       context: ./backend
     environment:
       APP_STORAGE_ROOT: /app/storage
-      APP_MAX_REPORTS: 10
+      APP_MAX_REPORTS: ${APP_MAX_REPORTS:-10}
+      APP_MAX_INDEXED_RUNS: ${APP_MAX_INDEXED_RUNS:-1000}
+      APP_LOCUST_MAX_REPORTS: ${APP_LOCUST_MAX_REPORTS:-10}
+      APP_LOCUST_MAX_INDEXED_RUNS: ${APP_LOCUST_MAX_INDEXED_RUNS:-1000}
       # Jira: bugs from failed tests, filed by a service account (see README)
       JIRA_BASE_URL: ${JIRA_BASE_URL:-}
       JIRA_TOKEN: ${JIRA_TOKEN:-}

@@ -95,41 +95,8 @@ svg {
   gap: 0.75rem;
 }
 
-.app-upload {
-  position: relative;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  border-radius: 10px;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-  font-weight: 600;
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-apple);
-}
-
-.app-upload:hover {
-  background: var(--btn-primary-hover);
-}
-
-.app-upload:focus-within {
-  outline: 2px solid var(--accent-border);
-  outline-offset: 2px;
-}
-
-.app-upload--busy {
-  opacity: 0.7;
-  cursor: progress;
-}
-
-.app-upload input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: inherit;
+#report-upload {
+  display: contents;
 }
 
 .app-theme {
@@ -193,15 +160,29 @@ svg {
     align-items: center;
   }
 
-  .app-upload {
-    padding: 0 1rem;
-  }
-
   .app-theme button {
     padding: 0 0.6rem;
   }
 
   .app-theme-text {
     display: none;
+  }
+}
+
+.app-sidebar {
+  overflow-y: auto;
+}
+.nav-group {
+  padding: 0.25rem 0.75rem;
+  color: var(--text-3);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+@media (max-width: 900px) {
+  .app-nav {
+    flex-wrap: wrap;
+    align-items: center;
   }
 }

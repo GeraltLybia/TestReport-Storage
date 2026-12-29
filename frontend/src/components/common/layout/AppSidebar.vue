@@ -2,7 +2,7 @@
 import { useReports } from '../../../composables/useReports'
 import { useTheme } from '../../../composables/useTheme'
 
-const { handleUploadReport, reports, uploading } = useReports()
+const { reports } = useReports()
 const { theme } = useTheme()
 </script>
 
@@ -20,7 +20,8 @@ const { theme } = useTheme()
       <span class="app-brand-name"><strong>TestReport</strong><span>Storage</span></span>
     </RouterLink>
 
-    <nav class="app-nav" aria-label="Основная навигация">
+    <nav class="app-nav" aria-label="Allure">
+      <span class="nav-group">Allure</span>
       <RouterLink class="app-nav-link" :to="{ name: 'dashboard' }">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="3" y="3" width="7" height="9" rx="1.5" />
@@ -65,16 +66,28 @@ const { theme } = useTheme()
         Покрытие API
       </RouterLink>
     </nav>
+    <nav class="app-nav" aria-label="Locust">
+      <span class="nav-group">Locust</span>
+      <RouterLink
+        class="app-nav-link"
+        to="/locust/dashboard"
+        :class="{ 'router-link-active': $route.name === 'locust-dashboard' }"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-9 4 18 3-9h5" /></svg>
+        Дашборд
+      </RouterLink>
+      <RouterLink
+        class="app-nav-link"
+        to="/locust/reports"
+        :class="{ 'router-link-active': $route.name === 'locust-reports' }"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM8 16v-3m4 3V7m4 9v-6" /></svg>
+        Отчёты
+      </RouterLink>
+    </nav>
 
     <div class="app-sidebar-footer">
-      <label class="app-upload" :class="{ 'app-upload--busy': uploading }" title="Allure-отчёт в ZIP-архиве">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 16V4M7 9l5-5 5 5" />
-          <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
-        </svg>
-        <span>{{ uploading ? 'Загрузка…' : 'Загрузить отчёт' }}</span>
-        <input type="file" accept=".zip" :disabled="uploading" @change="handleUploadReport" />
-      </label>
+      <div id="report-upload"></div>
 
       <div class="app-theme" role="group" aria-label="Тема оформления">
         <button type="button" aria-label="Светлая тема" :aria-pressed="theme === 'light'" @click="theme = 'light'">

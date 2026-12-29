@@ -1,6 +1,6 @@
 # TestReport Storage
 
-Web application for storing and viewing Allure test reports, with quality analytics over run history
+Web application for storing and viewing Allure and Locust reports, with quality analytics over run history
 and API coverage measurement (REST via OpenAPI, GraphQL via schema) built from test logs.
 
 ![Quality dashboard](docs/screenshots/dashboard.png)
@@ -95,6 +95,74 @@ Frontend dev server: `http://localhost:5173`
 - `GET /api/reports/{report_id}/download` - download a specific report as a `ZIP` archive
 - `GET /api/reports/{report_id}/results?status=incidents|changes|all|failed|broken|passed` - test results from the report's Allure data (failed and broken by default). Each result is compared with the previous run of the test in history (`change`: `new_failure` / `still_failing` / `fixed` / `new_test`, `previous`), counters are in `changes`; `status=changes` keeps new failures and fixed tests
 - `DELETE /api/reports/{report_id}` - delete a report by its identifier
+
+## Locust reports
+
+Upload the output of `--html report.html` to the service on the target test environment.
+Supported standalone HTML files contain JSON in `window.templateArgs` and an `Aggregated` row.
+Originals and summaries live in `APP_STORAGE_ROOT/locust`. Locust keeps the
+`APP_LOCUST_MAX_REPORTS` most recent HTML uploads. Both `APP_MAX_UPLOAD_SIZE_MB` and the nginx 100 MB request limit apply.
+The Locust menu links to `/locust/dashboard` and `/locust/reports`. The dashboard aggregates indexed
+runs and filters by host, script and date. Automatic HTML eviction keeps metrics in `locust/history`.
+Explicit deletion removes the report and its metrics.
+
+### Upload and inspect a report
+
+The sidebar upload button appears only on report pages. Use **Allure → Отчёты** for ZIP files and **Locust → Отчёты** for HTML. Select a run on the left to open it on the right. The toolbar menu offers download and deletion.
+
+In [Swagger UI](http://localhost:8080/docs#/locust), expand **POST /api/locust/reports/upload**, click **Try it out**, select the HTML in `file` and click **Execute**. Use the returned `id` as `report_id` for subsequent requests.
+
+### CI example
+
+Add `--html report.html` to your Locust command. After the test, run the following with Bash, curl and jq. Set `REPORT_STORAGE_URL` to the storage service for the target environment. Repeated uploads create separate runs.
+
+```bash
+BASE_URL="${REPORT_STORAGE_URL:-http://localhost:8080}"
+API="$BASE_URL/api/locust/reports"
+RESULT=$(curl -fsS -F 'file=@report.html' "$API/upload") || exit 1
+ID=$(printf '%s' "$RESULT" | jq -er '.id') || exit 1
+printf '%s/locust/reports/%s\n' "$BASE_URL" "$ID"
+curl -fsS "$API/$ID/dashboard" | jq '.total'
+curl -fsS "$API/$ID/download" -o "locust-$ID.html"
+curl -fsS "$API/history" | jq 'map({start_time, host, has_html, rps: .total.total_rps})'
+```
+
+### Routes under `/api/locust/reports`
+
+| Method and suffix | Result |
+| --- | --- |
+| `POST /upload` | Send one multipart field `file`. HTTP 200 returns `id`, `message` and `report` |
+| `GET` without suffix | Available reports by upload time, newest first |
+| `GET /dashboard` | Server-side aggregates for the selected runs |
+| `POST /rebuild-index` | Rebuild the index without a request body. Returns `indexed` and `limit` |
+| `GET /history` | Detailed indexed runs by start time, newest first. Archived runs have `has_html=false` |
+| `GET /{report_id}/dashboard` | Totals, requests, failures and exceptions for one available report |
+| `GET /{report_id}/view` | Sandboxed HTML preview |
+| `GET /{report_id}/download` | Unmodified original as `application/octet-stream` |
+| `DELETE /{report_id}` | Delete the original and its metrics, returning `message` |
+
+**Errors.** Check the HTML export and its `Aggregated` row for 400, the UUID and `has_html` for 404, both proxy and backend limits for 413, and the multipart field name or UUID syntax for 422.
+
+### Index and server-side analytics
+
+The backend builds `APP_STORAGE_ROOT/locust_history_index.json` on first history or dashboard access or when reports change. Existing `locust/<id>/dashboard.json` and `locust/history/*.json` files are sufficient for migration. Each upload adds the new run, updates `has_html` for rotated reports and atomically replaces the index file. Existing reports are not parsed again.
+
+The service caches the index in memory and rebuilds it when missing, invalid, outdated or resized. Deleting a run from a full index triggers backfill. HTML retention uses upload time, while the index selects the latest runs by test start time. An old test uploaded today may appear only in the report viewer. Archived metrics have no automatic disk limit. Back up the entire `locust` directory.
+
+The UI calls `GET /api/locust/reports/dashboard`. The backend returns `total`, compact chart points in `runs`, operation aggregates in `operations` and grouped errors in `issues`. The fields `indexed`, `hosts` and `files` describe the unfiltered index. Use `/history` for per-run details.
+
+All filters are optional. Match `host` and `locustfile` exactly. Supply timezone-aware start times with an inclusive `start_from` and exclusive `start_before`. The UI converts local calendar days to UTC.
+
+```bash
+API="${REPORT_STORAGE_URL:-http://localhost:8080}/api/locust/reports"
+curl -fsSG "$API/dashboard" \
+  --data-urlencode 'host=https://stand.example.org' \
+  --data-urlencode 'locustfile=locustfile.py' \
+  --data-urlencode 'start_from=2026-04-01T00:00:00Z' \
+  --data-urlencode 'start_before=2026-05-01T00:00:00Z'
+```
+
+After manually restoring or editing files, run `curl -fsS -X POST "$API/rebuild-index"`. A typical response is `{"indexed":2,"limit":1000}`. Rebuilding leaves HTML and archived data intact.
 
 ## History API
 - `GET /api/history` - download the current `history.jsonl`
@@ -239,11 +307,15 @@ How the data is used:
 ## Configuration
 Backend environment variables:
 - `APP_STORAGE_ROOT` - storage directory path (default: `storage`)
-- `APP_MAX_REPORTS` - maximum number of stored reports (default: `10`)
-- `APP_MAX_UPLOAD_SIZE_MB` - maximum uploaded ZIP size (default: `512`)
+- `APP_LOCUST_MAX_REPORTS` - retained Locust HTML files (default: `10`)
+- `APP_LOCUST_MAX_INDEXED_RUNS` - Locust index depth (default: `1000`)
+- `APP_MAX_REPORTS` - maximum number of stored Allure reports (default: `10`)
+- `APP_MAX_UPLOAD_SIZE_MB` - maximum ZIP or HTML upload size (default: `512`)
 - `APP_HISTORY_MAX_FILE_SIZE_MB` - maximum `history.jsonl` size (default: `100`)
-- `APP_MAX_INDEXED_RUNS` - how many latest runs the history index keeps (default: `1000`)
+- `APP_MAX_INDEXED_RUNS` - how many latest runs the Allure index keeps (default: `1000`)
 - `APP_CORS_ORIGINS` - comma-separated allowed origins when UI and backend run on different hosts
+
+Set positive integers in the Docker Compose environment or `.env` and recreate the backend. For example, `APP_LOCUST_MAX_REPORTS=20 APP_LOCUST_MAX_INDEXED_RUNS=2000 docker compose up -d backend`. If upgrading from a custom shared HTML limit, copy it into `APP_LOCUST_MAX_REPORTS`. Rotation runs on the next upload of that report type.
 
 Jira integration (Server / Data Center 9.x, issues are filed by a service account):
 - `JIRA_BASE_URL` - Jira URL, e.g. `https://jira.company.com`
@@ -257,7 +329,3 @@ Jira integration (Server / Data Center 9.x, issues are filed by a service accoun
 - `JIRA_MASK_KEYS` - extra comma-separated keys whose values are masked
 - `JIRA_TIMEOUT_SECONDS` - Jira request timeout (default: `20`)
 - `APP_PUBLIC_URL` - TestReport Storage URL for links from the issue to the report and the Allure test
-
-Retention behavior:
-- After uploading a new report, if the total count exceeds `APP_MAX_REPORTS`,
-  the oldest report directories are removed automatically.
