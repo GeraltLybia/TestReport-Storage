@@ -11,6 +11,7 @@ from ...schemas.locust import Dashboard, HistoryRun, IndexStatus, LocustAnalytic
 from ...schemas.report import MessageResponse
 from ...services.locust import LocustStorage
 from ...services.locust_analytics import aggregate
+from ...services.locust_index import read_dashboard
 from ...storage_shim import SHIM
 
 router = APIRouter(prefix="/api/locust/reports", tags=["locust"])
@@ -77,21 +78,30 @@ def history(service: LocustStorage = Storage):
     response_model=LocustAnalytics,
     summary="Аналитика по истории Locust",
     description=(
-        "Бэкенд фильтрует индекс по времени старта, хосту и файлу сценария. Возвращает общие показатели, "
+        "Бэкенд фильтрует индекс по времени старта, хосту, классу и задаче. Возвращает общие показатели, "
         "точки графика, статистику операций и причины ошибок без подробностей каждого запроса. "
-        "`indexed`, `hosts` и `files` описывают весь индекс до фильтрации. "
+        "Класс и функция задачи отбирают целые прогоны. HTML не связывает функции с запросами. Укажите вместе `method` и `endpoint` для расчёта "
+        "по одной операции. Прогоны без неё, общие исключения и пики всего теста исключаются. "
+        "`endpoints` содержит доступные пары метода и имени запроса. "
         "Среднее время взвешивается по количеству запросов. Δ P95 сравнивает два последних запуска "
-        "операции на одном хосте с одним сценарием в выбранном периоде.\n\n"
+        "операции на одном хосте с одинаковым набором классов и задач в выбранном периоде.\n\n"
         "Время передавайте с часовым поясом. Пример за апрель 2026 года по UTC\n\n"
         "`GET /api/locust/reports/dashboard?start_from=2026-04-01T00:00:00Z&start_before=2026-05-01T00:00:00Z`"
     ),
     responses={
-        400: error_response("Некорректный диапазон дат", "start_from должен быть раньше start_before")
+        400: error_response(
+            "Некорректные даты или неполная пара method и endpoint",
+            "start_from должен быть раньше start_before",
+        )
     },
 )
 def locust_dashboard(
     host: str | None = Query(None, description="Точное значение из hosts, включая схему и порт"),
-    locustfile: str | None = Query(None, description="Имя сценария из files"),
+    locustfile: str | None = Query(None, deprecated=True, description="Имя файла для старых клиентов"),
+    user_class: str | None = Query(None, description="Класс Locust из списка classes"),
+    task: str | None = Query(None, description="Имя функции выбранного класса из списка tasks"),
+    method: str | None = Query(None, description="Метод из endpoints, например POST"),
+    endpoint: str | None = Query(None, description="Точное имя запроса Locust, например /orders"),
     start_from: AwareDatetime | None = Query(None, description="Включительно, например 2026-04-01T00:00:00Z"),
     start_before: AwareDatetime | None = Query(
         None, description="Исключительно, например 2026-05-01T00:00:00Z"
@@ -100,7 +110,19 @@ def locust_dashboard(
 ):
     if start_from and start_before and start_from >= start_before:
         raise HTTPException(400, "start_from должен быть раньше start_before")
-    return aggregate(service.history(), host, locustfile, start_from, start_before)
+    if (method is None) != (endpoint is None):
+        raise HTTPException(400, "Укажите method и endpoint вместе")
+    return aggregate(
+        service.history(),
+        host,
+        locustfile,
+        start_from,
+        start_before,
+        user_class=user_class,
+        task=task,
+        method=method,
+        endpoint=endpoint,
+    )
 
 
 @router.post(
@@ -108,7 +130,7 @@ def locust_dashboard(
     response_model=IndexStatus,
     summary="Пересобрать индекс Locust",
     description="Заново читает dashboard.json и архив locust/history, сохраняет последние прогоны "
-    "по времени старта в `locust_history_index.json` в пределах `APP_LOCUST_MAX_INDEXED_RUNS`. HTML и архив не изменяются. "
+    "по времени старта в `locust_history_index.json` в пределах `APP_LOCUST_MAX_INDEXED_RUNS`. Для старых записей классы и задачи восстанавливаются из доступного HTML. "
     "Используйте после ручного восстановления файлов. При обычной загрузке индекс обновляется автоматически.",
 )
 def rebuild_index(service: LocustStorage = Storage):
@@ -156,7 +178,7 @@ def upload_report(
     "Доступно, пока хранится HTML. Общие показатели находятся в `GET /api/locust/reports/dashboard`.",
 )
 def dashboard(report_id: ReportId, service: LocustStorage = Storage):
-    return Dashboard.model_validate_json((service.directory(report_id) / "dashboard.json").read_bytes())
+    return read_dashboard(service.directory(report_id) / "dashboard.json")
 
 
 @router.get(

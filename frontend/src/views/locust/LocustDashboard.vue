@@ -1,30 +1,47 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { loadLocustDashboard, type LocustAnalytics, type LocustRun } from '../../api/locust'
+import { loadLocustDashboard, type Endpoint, type LocustAnalytics, type LocustRun } from '../../api/locust'
 import { formatDate, formatDuration } from '../../utils/reports'
-import { dashboardQuery, fmt, percent } from '../../utils/locust'
+import { dashboardQuery, fmt, percent, scenarioLabel } from '../../utils/locust'
 
 const data = ref<LocustAnalytics>()
 const loading = ref(false)
 const error = ref('')
 const host = ref('')
-const file = ref('')
+const userClass = ref('')
+const task = ref('')
+const endpoint = ref<Endpoint | null>(null)
+const metric = ref(0)
+watch(userClass, () => {
+  task.value = ''
+})
+watch(endpoint, () => {
+  if (metric.value === 4) metric.value = 0
+})
+const endpoints = computed(() => {
+  const list = data.value?.endpoints ?? []
+  const current = endpoint.value
+  return current && !list.some((e) => e.method === current.method && e.name === current.name)
+    ? [current, ...list]
+    : list
+})
 const from = ref('')
 const to = ref('')
 const revision = ref(0)
 function reset() {
-  host.value = file.value = from.value = to.value = ''
+  endpoint.value = null
+  host.value = userClass.value = task.value = from.value = to.value = ''
 }
 
 watch(
-  [host, file, from, to, revision],
+  [host, userClass, task, endpoint, from, to, revision],
   async (_, __, onCleanup) => {
     const controller = new AbortController()
     onCleanup(() => controller.abort())
     loading.value = true
     error.value = ''
     try {
-      const params = dashboardQuery(host.value, file.value, from.value, to.value)
+      const params = dashboardQuery(host.value, userClass.value, task.value, endpoint.value, from.value, to.value)
       const result = await loadLocustDashboard(params, controller.signal)
       if (!controller.signal.aborted) data.value = result
     } catch (e) {
@@ -45,19 +62,22 @@ const metrics = computed(() => {
     ['Запросы', fmt(total.num_requests), 'Ошибки · ' + fmt(total.num_failures)],
     ['Доля ошибок', percent(total.rate), 'От всех запросов'],
     ['Среднее время', fmt(total.avg), 'мс на запрос'],
-    ['Пиковый RPS', fmt(peak_rps), 'Пик пользователей · ' + fmt(peak_users)],
+    endpoint.value
+      ? ['Лучший средний RPS', fmt(data.value.max_run_rps), 'Максимум по прогонам']
+      : ['Пиковый RPS', fmt(peak_rps), 'Пик пользователей · ' + fmt(peak_users)],
   ]
 })
-const options = [
-  { label: 'Средний RPS', value: (r: LocustRun) => r.total_rps },
-  { label: 'P95, мс', value: (r: LocustRun) => r.p95 },
-  { label: 'P99, мс', value: (r: LocustRun) => r.p99 },
-  { label: 'Ошибки, %', value: (r: LocustRun) => r.rate },
-  { label: 'Пик пользователей', value: (r: LocustRun) => r.peak_users },
-]
-const metric = ref(0)
+const options = computed(() =>
+  [
+    { label: 'Средний RPS', value: (r: LocustRun) => r.total_rps },
+    { label: 'P95, мс', value: (r: LocustRun) => r.p95 },
+    { label: 'P99, мс', value: (r: LocustRun) => r.p99 },
+    { label: 'Ошибки, %', value: (r: LocustRun) => r.rate },
+    { label: 'Пик пользователей', value: (r: LocustRun) => r.peak_users },
+  ].slice(0, endpoint.value ? 4 : 5),
+)
 const chart = computed(() => {
-  const series = options[metric.value]!
+  const series = options.value[metric.value]!
   const points = runs.value
     .slice()
     .reverse()
@@ -97,10 +117,26 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
             ></label
           >
           <label class="filter-field"
-            >Сценарий<span class="select-wrap"
-              ><select v-model="file">
-                <option value="">Все сценарии</option>
-                <option v-for="f in data.files" :key="f">{{ f }}</option>
+            >Класс<span class="select-wrap"
+              ><select v-model="userClass">
+                <option value="">Все классы</option>
+                <option v-for="name in data.classes" :key="name">{{ name }}</option>
+              </select></span
+            ></label
+          >
+          <label class="filter-field"
+            >Задача<span class="select-wrap"
+              ><select v-model="task">
+                <option value="">Все задачи</option>
+                <option v-for="name in data.tasks" :key="name">{{ name }}</option>
+              </select></span
+            ></label
+          >
+          <label class="filter-field endpoint"
+            >Эндпоинт<span class="select-wrap"
+              ><select v-model="endpoint" :title="endpoint ? endpoint.method + ' ' + endpoint.name : 'Все эндпоинты'">
+                <option :value="null">Все эндпоинты</option>
+                <option v-for="(item, i) in endpoints" :key="i" :value="item">{{ item.method }} {{ item.name }}</option>
               </select></span
             ></label
           >
@@ -110,8 +146,14 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
           <label class="filter-field"
             >Конец периода<input v-model="to" class="date-range" type="date" :min="from"
           /></label>
-          <button v-if="host || file || from || to" class="filter-reset" @click="reset">Сбросить фильтры</button>
+          <button v-if="host || userClass || task || endpoint || from || to" class="filter-reset" @click="reset">
+            Сбросить фильтры
+          </button>
         </div>
+        <span v-if="task || userClass" class="kpi-note"
+          >Класс и задача отбирают целые прогоны. В HTML нет связи между задачей и запросом. Для метрик одной операции
+          выберите эндпоинт.</span
+        >
       </section>
       <p v-if="error" class="dashboard-state dashboard-state--error" role="alert">{{ error }}</p>
       <p v-else-if="loading" class="dashboard-state">Загрузка истории…</p>
@@ -144,6 +186,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
               </button>
             </div>
           </header>
+          <strong v-if="endpoint" class="target">{{ endpoint.method }} {{ endpoint.name }}</strong>
           <div class="chart">
             <component
               :is="point.run.has_html ? 'a' : 'div'"
@@ -151,7 +194,9 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
               :key="point.run.id"
               class="column"
               :href="point.run.has_html ? reportPath(point.run) : undefined"
-              :title="[point.run.host, point.run.locustfile, formatDate(point.run.start_time), point.label].join(' · ')"
+              :title="
+                [point.run.host, scenarioLabel(point.run), formatDate(point.run.start_time), point.label].join(' · ')
+              "
             >
               <div class="plot">
                 <div class="bar" :class="{ missing: point.missing }" :style="{ height: point.height + '%' }">
@@ -181,7 +226,14 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
               <tbody>
                 <tr v-for="(g, i) in data.operations" :key="i">
                   <td>
-                    {{ g.method }} {{ g.name }}<small>{{ g.host || 'Не указан' }} · {{ g.locustfile }}</small>
+                    <button
+                      type="button"
+                      class="operation"
+                      title="Показать динамику эндпоинта"
+                      @click="endpoint = { method: g.method, name: g.name }"
+                    >
+                      {{ g.method }} {{ g.name }}</button
+                    ><small>{{ g.host || 'Не указан' }} · {{ scenarioLabel(g) }}</small>
                   </td>
                   <td>{{ g.count }}</td>
                   <td>{{ fmt(g.num_requests) }}</td>
@@ -202,7 +254,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
           >
         </section>
         <section v-if="data.issues.length" class="panel">
-          <h2 class="panel-title">Ошибки и исключения по частоте</h2>
+          <h2 class="panel-title">{{ endpoint ? 'Ошибки эндпоинта' : 'Ошибки и исключения по частоте' }}</h2>
           <div class="scroll">
             <table>
               <thead>
@@ -246,7 +298,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                     ><template v-else>{{ formatDate(r.start_time) }}<small>HTML удалён</small></template>
                   </td>
                   <td>
-                    {{ r.host || 'Не указан' }}<small>{{ r.locustfile }}</small>
+                    {{ r.host || 'Не указан' }}<small>{{ scenarioLabel(r) }}</small>
                   </td>
                   <td>{{ formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time)) }}</td>
                   <td>{{ fmt(r.num_requests) }}</td>
@@ -266,6 +318,31 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
 <style scoped src="../../assets/style/views/reports/DashboardView.css"></style>
 <style scoped src="../../assets/style/components/reports/ReportsDashboard.css"></style>
 <style scoped>
+.target {
+  overflow-wrap: anywhere;
+  color: var(--accent-strong);
+  font: 0.92rem var(--font-mono);
+}
+.operation {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--accent-strong);
+}
+.operation:hover {
+  text-decoration: underline;
+}
+@media (min-width: 760px) {
+  .filters-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .endpoint {
+    grid-column: span 2;
+  }
+}
+
 a {
   color: var(--accent-strong);
   text-decoration: none;

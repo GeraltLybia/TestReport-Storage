@@ -2,6 +2,7 @@ from collections import Counter, defaultdict
 from datetime import datetime
 
 from ..schemas.locust import (
+    Endpoint,
     HistoryRun,
     IssueTotals,
     LocustAnalytics,
@@ -33,8 +34,7 @@ def summarize(rows: list[RequestStats]) -> LocustTotals:
     )
 
 
-def point(run: HistoryRun) -> RunPoint:
-    stats = run.total
+def point(run: HistoryRun, stats: RequestStats) -> RunPoint:
     return RunPoint(
         id=run.id,
         name=run.name,
@@ -43,7 +43,8 @@ def point(run: HistoryRun) -> RunPoint:
         start_time=run.start_time,
         end_time=run.end_time,
         has_html=run.has_html,
-        peak_users=run.peak_users,
+        tasks_by_class=run.tasks_by_class,
+        peak_users=run.peak_users if stats is run.total else None,
         num_requests=stats.num_requests,
         total_rps=stats.total_rps,
         p95=stats.p95,
@@ -58,39 +59,66 @@ def aggregate(
     locustfile: str | None = None,
     start_from: datetime | None = None,
     start_before: datetime | None = None,
+    *,
+    user_class: str | None = None,
+    task: str | None = None,
+    method: str | None = None,
+    endpoint: str | None = None,
 ) -> LocustAnalytics:
     # Preserve the index order so the first two occurrences are the latest comparable runs.
-    selected = [
+    candidates = [
         r
         for r in history
         if (not host or (r.host or "Не указан") == host)
         and (not locustfile or r.locustfile == locustfile)
+        and (not user_class or user_class in r.tasks_by_class)
+        and (
+            not task
+            or any(
+                task in names
+                for cls, names in r.tasks_by_class.items()
+                if not user_class or cls == user_class
+            )
+        )
         and (not start_from or r.start_time.timestamp() >= start_from.timestamp())
         and (not start_before or r.start_time.timestamp() < start_before.timestamp())
     ]
     groups = defaultdict(list)
     occurrences = Counter()
     affected = Counter()
-    for run in selected:
+    selected = []
+    endpoints = set()
+    for run in candidates:
+        scenario = tuple(sorted((cls, tuple(names)) for cls, names in run.tasks_by_class.items()))
+        rows = []
         for stats in run.requests:
-            groups[run.host, run.locustfile, stats.method, stats.name].append(stats)
+            endpoints.add((stats.method, stats.name))
+            if endpoint is None or (stats.method, stats.name) == (method, endpoint):
+                rows.append(stats)
+                groups[run.host, scenario, stats.method, stats.name].append(stats)
+        if endpoint is not None and not rows:
+            continue
+        selected.append((run, run.total if endpoint is None else rows[0]))
         messages = Counter()
         for failure in run.failures:
+            if endpoint is not None and (failure.method, failure.name) != (method, endpoint):
+                continue
             messages[f"{failure.method} {failure.name} · {failure.error}"] += failure.occurrences
-        for exc in run.exceptions:
-            messages[f"Исключение · {exc.msg}"] += exc.count
+        if endpoint is None:
+            for exc in run.exceptions:
+                messages[f"Исключение · {exc.msg}"] += exc.count
         occurrences.update(messages)
         affected.update(messages.keys())
 
     operations = []
-    for (target, script, method, name), rows in groups.items():
+    for (target, scenario, verb, name), rows in groups.items():
         current = rows[0].p95
         previous = rows[1].p95 if len(rows) > 1 else None
         operations.append(
             OperationTotals(
                 host=target,
-                locustfile=script,
-                method=method,
+                tasks_by_class=dict(scenario),
+                method=verb,
                 name=name,
                 count=len(rows),
                 p95=current,
@@ -103,11 +131,27 @@ def aggregate(
         indexed=len(history),
         hosts=sorted({r.host or "Не указан" for r in history}),
         files=sorted({r.locustfile for r in history}),
-        total=summarize([r.total for r in selected]),
-        failed_runs=sum(r.total.num_failures > 0 for r in selected),
-        peak_rps=max((r.peak_rps for r in selected if r.peak_rps is not None), default=None),
-        peak_users=max((r.peak_users for r in selected if r.peak_users is not None), default=None),
-        runs=[point(r) for r in selected],
+        classes=sorted({c for r in history for c in r.tasks_by_class}),
+        tasks=sorted(
+            {
+                t
+                for r in history
+                for cls, names in r.tasks_by_class.items()
+                if not user_class or cls == user_class
+                for t in names
+            }
+        ),
+        endpoints=[Endpoint(method=m, name=n) for m, n in sorted(endpoints)],
+        max_run_rps=max((row.total_rps for _, row in selected), default=None),
+        total=summarize([row for _, row in selected]),
+        failed_runs=sum(row.num_failures > 0 for _, row in selected),
+        peak_rps=max(
+            (r.peak_rps for r, _ in selected if endpoint is None and r.peak_rps is not None), default=None
+        ),
+        peak_users=max(
+            (r.peak_users for r, _ in selected if endpoint is None and r.peak_users is not None), default=None
+        ),
+        runs=[point(r, row) for r, row in selected],
         operations=sorted(operations, key=lambda g: (g.num_failures, g.num_requests), reverse=True),
         issues=sorted(issues, key=lambda i: (i.runs, i.count), reverse=True),
     )

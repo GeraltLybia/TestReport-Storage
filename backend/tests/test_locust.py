@@ -136,6 +136,10 @@ async def test_locust_openapi(client):
     assert {param["name"] for param in analytics["parameters"]} == {
         "host",
         "locustfile",
+        "user_class",
+        "task",
+        "method",
+        "endpoint",
         "start_from",
         "start_before",
     }
@@ -276,3 +280,71 @@ async def test_independent_config(monkeypatch):
     monkeypatch.setenv("APP_LOCUST_MAX_REPORTS", "0")
     with pytest.raises(ValueError):
         get_settings()
+
+
+async def test_class_tasks_and_endpoint(client):
+    tasks = {
+        "per_class": {
+            "Buyer": {"tasks": {"create_order": {}, "Flow": {"tasks": {"send_order": {}}}}},
+            "Admin": {"tasks": {"approve": {}}},
+        }
+    }
+    get = dict(
+        name="/orders",
+        method="GET",
+        num_requests=10,
+        num_failures=0,
+        total_rps=5,
+        avg_response_time=30,
+        **{"response_time_percentile_0.95": 60, "response_time_percentile_0.99": 70},
+    )
+    post = dict(get, method="POST", num_requests=2, num_failures=1, total_rps=1, avg_response_time=90)
+    total = dict(get, name="Aggregated", method="", num_requests=12, num_failures=1, total_rps=6)
+    for i, script in enumerate(["first.py", "renamed.py"]):
+        post["response_time_percentile_0.95"] = 100 + i
+        await upload(
+            client,
+            html(
+                tasks=tasks,
+                locustfile=script,
+                requests_statistics=[get, post, total],
+                start_time=f"2026-01-0{i + 1}T00:00:00Z",
+                end_time=f"2026-01-0{i + 1}T00:01:00Z",
+                failures_statistics=[dict(name="/orders", method="POST", error="timeout", occurrences=1)],
+            ),
+        )
+    await upload(client, html(tasks={"total": {"Other": {"tasks": {"approve": {}}}}}))
+    url = BASE + "/dashboard"
+    params = dict(user_class="Buyer", task="send_order", method="POST", endpoint="/orders")
+    data = (await client.get(url, params=params)).json()
+    assert data["classes"] == ["Admin", "Buyer", "Other"]
+    assert data["tasks"] == ["create_order", "send_order"]
+    assert [r["method"] for r in data["endpoints"]] == ["GET", "POST"]
+    assert data["total"] == dict(num_requests=4, num_failures=2, avg=90, rate=50)
+    assert data["failed_runs"] == 2
+    assert data["peak_users"] is None and data["peak_rps"] is None
+    assert data["max_run_rps"] == 1
+    assert [r["p95"] for r in data["runs"]] == [101, 100]
+    assert len(data["operations"]) == 1 and data["operations"][0]["delta"] == 1
+    assert data["issues"] == [dict(message="POST /orders · timeout", runs=2, count=2)]
+    get_only = (await client.get(url, params=dict(params, method="GET"))).json()
+    assert get_only["total"]["num_requests"] == 20 and not get_only["issues"]
+    assert (await client.get(url, params=dict(params, task="approve"))).json()["runs"] == []
+    assert (await client.get(url, params={"endpoint": "/orders"})).status_code == 400
+
+
+async def test_existing_html_migrates_before_rotation(client, tmp_path):
+    rid = (await upload(client, html(tasks={"per_class": {"Buyer": {"tasks": {"order": {}}}}}))).json()["id"]
+    source = tmp_path / "locust" / rid / "dashboard.json"
+    old = json.loads(source.read_text())
+    old.pop("tasks_by_class")
+    source.write_text(json.dumps(old))
+    index = tmp_path / "locust_history_index.json"
+    index.write_text(json.dumps(dict(json.loads(index.read_text()), version=1)))
+    data = (await client.get(BASE + "/dashboard")).json()
+    assert data["classes"] == ["Buyer"]
+    assert json.loads(source.read_text())["tasks_by_class"] == {"Buyer": ["order"]}
+    await upload(client, html())
+    await client.post(BASE + "/rebuild-index")
+    archived = (await client.get(BASE + "/dashboard", params={"task": "order"})).json()["runs"]
+    assert [r["id"] for r in archived] == [rid] and not archived[0]["has_html"]

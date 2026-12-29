@@ -25,8 +25,18 @@ export interface LocustReport {
   peak_rps: number | null
 }
 
+export interface Endpoint {
+  method: string
+  name: string
+}
+
+export interface Scenario {
+  tasks_by_class: Record<string, string[]>
+}
+
 export interface LocustRun
   extends
+    Scenario,
     Pick<LocustReport, 'id' | 'name' | 'host' | 'locustfile' | 'start_time' | 'end_time' | 'peak_users'>,
     Pick<Stats, 'num_requests' | 'total_rps' | 'p95' | 'p99'> {
   has_html: boolean
@@ -40,11 +50,8 @@ interface Totals {
   avg: number | null
 }
 
-interface Operation extends Totals {
+interface Operation extends Totals, Scenario, Endpoint {
   host: string | null
-  locustfile: string
-  name: string
-  method: string
   count: number
   p95: number | null
   delta: number | null
@@ -53,7 +60,10 @@ interface Operation extends Totals {
 export interface LocustAnalytics {
   indexed: number
   hosts: string[]
-  files: string[]
+  classes: string[]
+  tasks: string[]
+  endpoints: Endpoint[]
+  max_run_rps: number | null
   total: Totals
   failed_runs: number
   peak_rps: number | null
