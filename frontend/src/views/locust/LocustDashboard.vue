@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import DataTable from 'primevue/datatable'
+import Column from 'primevue/column'
 import { loadLocustDashboard, type Endpoint, type LocustAnalytics, type LocustRun } from '../../api/locust'
 import { formatDate, formatDuration } from '../../utils/reports'
 import { comparisonRow, dashboardQuery, fmt, percent, scenarioLabel } from '../../utils/locust'
@@ -12,6 +14,7 @@ const userClass = ref('')
 const task = ref('')
 const endpoint = ref<Endpoint | null>(null)
 const metric = ref(0)
+const p95Order = ref(-1)
 watch(userClass, () => {
   task.value = ''
 })
@@ -306,45 +309,53 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
         </section>
         <section class="panel">
           <h2 class="panel-title">Операции по хостам и сценариям</h2>
-          <div class="scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Операция</th>
-                  <th>Прогоны</th>
-                  <th>Запросы</th>
-                  <th>Ошибки</th>
-                  <th>Доля ошибок</th>
-                  <th>Среднее, мс</th>
-                  <th>Последний P95, мс</th>
-                  <th>Δ P95, мс</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(g, i) in data.operations" :key="i">
-                  <td>
-                    <button
-                      type="button"
-                      class="operation"
-                      title="Показать динамику эндпоинта"
-                      @click="endpoint = { method: g.method, name: g.name }"
-                    >
-                      {{ g.method }} {{ g.name }}</button
-                    ><small>{{ g.host || 'Не указан' }} · {{ scenarioLabel(g) }}</small>
-                  </td>
-                  <td>{{ g.count }}</td>
-                  <td>{{ fmt(g.num_requests) }}</td>
-                  <td>{{ fmt(g.num_failures) }}</td>
-                  <td>{{ percent(g.rate) }}</td>
-                  <td>{{ fmt(g.avg) }}</td>
-                  <td>{{ fmt(g.p95) }}</td>
-                  <td :class="g.delta == null || g.delta === 0 ? '' : g.delta > 0 ? 'worse' : 'better'">
-                    {{ g.delta !== null && g.delta > 0 ? '+' : '' }}{{ fmt(g.delta) }}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <DataTable
+            v-model:sort-order="p95Order"
+            :value="data.operations"
+            class="operations"
+            sort-field="p95"
+            :null-sort-order="p95Order"
+            scrollable
+            scroll-height="26rem"
+            :table-props="{ 'aria-label': 'Операции по хостам и сценариям' }"
+          >
+            <Column header="Операция">
+              <template #body="{ data: g }">
+                <button
+                  type="button"
+                  class="operation"
+                  title="Показать динамику эндпоинта"
+                  @click="endpoint = { method: g.method, name: g.name }"
+                >
+                  {{ g.method }} {{ g.name }}
+                </button>
+                <small>{{ g.host || 'Не указан' }} · {{ scenarioLabel(g) }}</small>
+              </template>
+            </Column>
+            <Column field="count" header="Прогоны" />
+            <Column field="num_requests" header="Запросы">
+              <template #body="{ data: g }">{{ fmt(g.num_requests) }}</template>
+            </Column>
+            <Column field="num_failures" header="Ошибки">
+              <template #body="{ data: g }">{{ fmt(g.num_failures) }}</template>
+            </Column>
+            <Column field="rate" header="Доля ошибок">
+              <template #body="{ data: g }">{{ percent(g.rate) }}</template>
+            </Column>
+            <Column field="avg" header="Среднее, мс">
+              <template #body="{ data: g }">{{ fmt(g.avg) }}</template>
+            </Column>
+            <Column field="p95" header="Последний P95, мс" body-class="p95-cell" sortable>
+              <template #body="{ data: g }">{{ fmt(g.p95) }}</template>
+            </Column>
+            <Column field="delta" header="Δ P95, мс">
+              <template #body="{ data: g }">
+                <span :class="g.delta == null || g.delta === 0 ? '' : g.delta > 0 ? 'worse' : 'better'">
+                  {{ g.delta > 0 ? '+' : '' }}{{ fmt(g.delta) }}
+                </span>
+              </template>
+            </Column>
+          </DataTable>
           <span class="kpi-note"
             >Δ P95 в этой таблице сравнивает два последних прогона каждой операции независимо от выбора A и B. Прочерк
             означает, что данных для сравнения нет.</span
@@ -435,6 +446,37 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
   overflow-wrap: anywhere;
   color: var(--accent-strong);
   font: 0.92rem var(--font-mono);
+}
+.operations {
+  --p-datatable-border-color: var(--border);
+  --p-datatable-header-cell-background: var(--surface-2);
+  --p-datatable-header-cell-color: var(--text-2);
+  --p-datatable-header-cell-selected-background: var(--accent-soft);
+  --p-datatable-header-cell-selected-color: var(--accent-strong);
+  --p-datatable-header-cell-focus-ring-color: var(--accent);
+  --p-datatable-sort-icon-color: var(--accent-strong);
+  --p-datatable-sort-icon-active-color: var(--accent-strong);
+  --p-datatable-row-background: var(--surface);
+  --p-datatable-row-color: var(--text);
+  --p-datatable-header-cell-padding: 0.75rem 0.6rem;
+  --p-datatable-body-cell-padding: 0.75rem 0.6rem;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+.operations :deep(th:not(:first-child) .p-datatable-column-header-content) {
+  justify-content: flex-end;
+}
+.operations :deep(td:not(:first-child)) {
+  text-align: right;
+}
+.operations :deep(td:first-child) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 16rem;
+}
+.operations :deep(.p95-cell) {
+  font-weight: 600;
+  background: var(--row-selected);
 }
 .operation {
   background: none;
