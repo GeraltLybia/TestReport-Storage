@@ -155,7 +155,7 @@ The UI calls `GET /api/locust/reports/dashboard`. The backend returns `total`, c
 
 - `user_class` and `task` select runs containing the specified Locust class and task function from `tasks.per_class`. Selecting a class narrows the available functions. HTML does not map functions to individual requests. The legacy `locustfile` filter remains available.
 - Choose an endpoint from the list or click an operation. Supply both `method` and `endpoint` with the exact Locust request name. Runs without this operation are excluded. Totals, chart points and failures cover only that operation. Run-wide exceptions and peaks are omitted. `max_run_rps` is the highest mean RPS across matching runs.
-- Select a baseline A and a run B from the filtered runs for the endpoint. The two most recent runs are selected by default. Differences are B − A, with error rate changes in percentage points. The chart and summary still cover all filtered runs.
+- Select a baseline A and a run B from the filtered runs for the endpoint. The two most recent runs are selected by default. Differences are B − A, with error rate changes in percentage points. Relative change is (B − A) / A × 100%. A dash indicates a zero baseline or missing data. The chart and summary still cover all filtered runs.
 - The index upgrade recovers `tasks_by_class` from existing HTML. Older archived runs without HTML or task data remain visible without class or task filters.
 
 Match `host` exactly. Supply timezone-aware start times with an inclusive `start_from` and exclusive `start_before`. The UI converts local calendar days to UTC.

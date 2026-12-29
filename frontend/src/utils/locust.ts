@@ -39,6 +39,13 @@ export function dashboardQuery(
   return params
 }
 
+function signedChange(value: number | null, unit: string) {
+  if (value == null) return '—'
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  const magnitude = value && Math.abs(value) < 0.01 ? '<0,01' : fmt(Math.abs(value))
+  return sign + magnitude + unit
+}
+
 export function comparisonRow(
   label: string,
   a: number | null,
@@ -47,17 +54,12 @@ export function comparisonRow(
 ) {
   const format = kind === 'rate' ? percent : fmt
   const delta = a == null || b == null ? null : b - a
-  let change = '—'
-  if (delta != null) {
-    const sign = delta > 0 ? '+' : delta < 0 ? '−' : ''
-    const magnitude = delta && Math.abs(delta) < 0.01 ? '<0,01' : fmt(Math.abs(delta))
-    change = sign + magnitude + (kind === 'rate' ? ' п. п.' : '')
-  }
   return {
     label,
     a: format(a),
     b: format(b),
-    change,
+    change: signedChange(delta, kind === 'rate' ? ' п. п.' : ''),
+    relative: signedChange(delta == null || a == null || a === 0 ? null : (delta / a) * 100, '%'),
     color: kind === 'volume' || !delta ? '' : delta > 0 ? 'worse' : 'better',
   }
 }

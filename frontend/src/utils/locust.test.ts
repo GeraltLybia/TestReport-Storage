@@ -30,3 +30,13 @@ it('compares B against A and keeps missing values distinct from zero', () => {
   expect(comparisonRow('RPS', 20, 100, 'volume')).toMatchObject({ change: '+80', color: '' })
   expect(comparisonRow('Ошибки', 0, 5, 'rate')).toMatchObject({ change: '+5 п. п.', b: '5%' })
 })
+
+it('uses A as the denominator for percentage changes', () => {
+  expect(comparisonRow('P95', 110, 780, 'latency').relative).toBe('+609,09%')
+  expect(comparisonRow('P95', 780, 110, 'latency').relative).toBe('−85,9%')
+  expect(comparisonRow('P95', 110, 110, 'latency').relative).toBe('0%')
+  expect(comparisonRow('P95', 110, 0, 'latency').relative).toBe('−100%')
+  expect(comparisonRow('P95', 0, 110, 'latency').relative).toBe('—')
+  expect(comparisonRow('P95', 110, null, 'latency').relative).toBe('—')
+  expect(comparisonRow('Ошибки', 2, 3, 'rate')).toMatchObject({ change: '+1 п. п.', relative: '+50%' })
+})

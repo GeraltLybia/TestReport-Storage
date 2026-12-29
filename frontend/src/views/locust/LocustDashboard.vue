@@ -285,6 +285,7 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                     <th>A</th>
                     <th>B</th>
                     <th>Разница (B − A)</th>
+                    <th>Изменение от A, %</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -293,10 +294,14 @@ const reportPath = (r: LocustRun) => '/locust/reports/' + r.id
                     <td>{{ row.a }}</td>
                     <td>{{ row.b }}</td>
                     <td :class="row.color">{{ row.change }}</td>
+                    <td :class="row.color">{{ row.relative }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
+            <span class="kpi-note"
+              >Изменение в процентах считается относительно A. Если A равно нулю или данных нет, показан прочерк.</span
+            >
           </template>
         </section>
         <section class="panel">
