@@ -130,7 +130,7 @@
 
 .cov-list-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 6.5rem minmax(0, 1.6fr) 5rem 13rem 2.25rem;
+  grid-template-columns: minmax(0, 2fr) 5rem minmax(6rem, 1.6fr) 4rem minmax(7rem, 2fr) 2.25rem;
   gap: 1rem;
   align-items: center;
 }

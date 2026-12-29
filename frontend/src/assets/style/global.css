@@ -139,7 +139,7 @@ body {
   color: var(--text);
 }
 
-a {
+a:where(:not(.p-button)) {
   color: inherit;
 }
 

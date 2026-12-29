@@ -47,9 +47,9 @@ const toggle = {
     hoverColor: 'var(--text)',
     checkedColor: highlight.color,
     checkedBorderColor: 'var(--border-strong)',
-    checkedBackground: 'var(--surface-2)',
+    checkedBackground: highlight.background,
   },
-  content: { checkedBackground: highlight.background },
+  content: { checkedBackground: 'transparent' },
 }
 const tags = {
   success: { background: 'var(--success-soft)', color: 'var(--success)' },
@@ -69,7 +69,7 @@ export default definePreset(Aura, {
   components: {
     button: { colorScheme: { light: button, dark: button } },
     togglebutton: {
-      content: { sm: { padding: '0.25rem 0.45rem' } },
+      content: { checkedShadow: 'none', sm: { padding: '0.25rem 0.45rem' } },
       colorScheme: { light: toggle, dark: toggle },
     },
     tag: {
