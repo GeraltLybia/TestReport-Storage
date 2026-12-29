@@ -8,8 +8,7 @@
   flex-direction: column;
   gap: 1.75rem;
   padding: 1.25rem 1rem;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+  overflow-y: auto;
 }
 
 svg {
@@ -114,7 +113,6 @@ svg {
     align-items: center;
     gap: 0.75rem 1rem;
     padding: 0.75rem 1rem;
-    border-right: 0;
     border-bottom: 1px solid var(--border);
   }
 
@@ -133,9 +131,6 @@ svg {
   }
 }
 
-.app-sidebar {
-  overflow-y: auto;
-}
 .nav-group {
   padding: 0.25rem 0.75rem;
   color: var(--text-3);

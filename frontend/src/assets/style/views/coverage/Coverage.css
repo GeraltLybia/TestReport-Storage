@@ -1,7 +1,6 @@
 /* Coverage pages: list, new measurement, REST and GraphQL results. */
 
 .cov-view {
-  min-height: 100vh;
   max-width: 120rem;
   margin: 0 auto;
   padding: 1.75rem 2rem 3rem;

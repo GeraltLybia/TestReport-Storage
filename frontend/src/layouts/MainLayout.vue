@@ -15,11 +15,21 @@ import AppSidebar from '../components/common/layout/AppSidebar.vue'
 .main-layout {
   min-height: 100vh;
   display: flex;
+  background: var(--surface);
 }
 
 .main-layout-content {
   flex: 1;
   min-width: 0;
+  background: var(--bg);
+}
+
+@media (min-width: 901px) {
+  .main-layout-content {
+    margin: 0.75rem 0.75rem 0.75rem 0;
+    border-radius: 1.25rem;
+    box-shadow: 0 0 0 1px var(--border), inset 0 2px 6px rgb(0 0 0 / 4%);
+  }
 }
 
 @media (max-width: 900px) {
