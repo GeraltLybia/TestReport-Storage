@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReportStatusIcon from './ReportStatusIcon.vue'
 import PButton from 'primevue/button'
 import { computed } from 'vue'
 
@@ -59,12 +60,7 @@ const rateTone = computed(() => (passRate.value < 70 ? 'failed' : passRate.value
       :title="title"
       @click="emit('select', report.id)"
     >
-      <span class="report-icon" :class="`report-icon--${tone}`" aria-hidden="true">
-        <svg v-if="tone === 'failed'" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
-        <svg v-else-if="tone === 'broken'" viewBox="0 0 24 24"><path d="M12 5v9M12 19v.5" /></svg>
-        <svg v-else-if="tone === 'passed'" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
-        <svg v-else viewBox="0 0 24 24"><path d="M6 12h12" /></svg>
-      </span>
+      <ReportStatusIcon :tone="tone" />
       <span class="report-main">
         <span class="report-name">
           <template v-if="parsed">{{ parsed.date }} · {{ parsed.time }}</template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ReportStatusIcon from '../reports/ReportStatusIcon.vue'
 import StatusFilter from '../layout/StatusFilter.vue'
 import PButton from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -95,12 +96,7 @@ const rows = computed(() => props.items.map((run) => ({ run, ...describe(run) })
           :title="run.name"
           @click="emit('select', run.uuid)"
         >
-          <span class="report-icon" :class="`report-icon--${tone}`" aria-hidden="true">
-            <svg v-if="tone === 'failed'" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            <svg v-else-if="tone === 'broken'" viewBox="0 0 24 24"><path d="M12 5v9M12 19v.5" /></svg>
-            <svg v-else-if="tone === 'passed'" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
-            <svg v-else viewBox="0 0 24 24"><path d="M6 12h12" /></svg>
-          </span>
+          <ReportStatusIcon :tone="tone" />
           <span class="report-main">
             <span class="report-name">{{ title }}</span>
             <span class="report-meta">{{ meta }}</span>

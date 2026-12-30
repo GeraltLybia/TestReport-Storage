@@ -26,42 +26,6 @@
   background: var(--accent-soft);
 }
 
-.report-icon {
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  flex-shrink: 0;
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--text-3);
-}
-
-.report-icon svg {
-  width: 0.85rem;
-  height: 0.85rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.report-icon--passed {
-  background: var(--success-soft);
-  color: var(--success);
-}
-
-.report-icon--failed {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
-.report-icon--broken {
-  background: var(--warning-soft);
-  color: var(--warning);
-}
-
 .report-main {
   display: flex;
   flex: 1;

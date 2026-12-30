@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import ProgressBar from 'primevue/progressbar'
+import ReportStatusIcon from '../../components/common/reports/ReportStatusIcon.vue'
 import SelectButton from 'primevue/selectbutton'
 import PButton from 'primevue/button'
 import InputText from 'primevue/inputtext'
@@ -31,6 +33,18 @@ const filtered = computed(() =>
 const reportPath = (id: string) => '/locust/reports/' + id
 const success = (r: LocustReport) =>
   r.total.num_requests ? Math.round(10000 * (1 - r.total.num_failures / r.total.num_requests)) / 100 : null
+
+const rows = computed(() =>
+  (collapsed.value ? reports.value : filtered.value).map((report) => {
+    const rate = success(report)
+    const rateTone = rate == null ? 'other' : rate < 70 ? 'failed' : rate < 90 ? 'broken' : 'ok'
+    return { report, rate, rateTone }
+  }),
+)
+const progressTheme = {
+  root: { background: 'var(--bar-failed)' },
+  value: { background: 'var(--bar-passed)' },
+}
 
 watch([active, () => route.params.reportId], ([report, id]) => {
   if (route.name !== 'locust-reports') return
@@ -154,31 +168,46 @@ const menu = computed<ToolbarMenuItem[]>(() => {
           {{ busy ? 'Загрузка…' : reports.length ? 'Ничего не найдено' : 'Загрузите первый HTML-отчёт.' }}
         </p>
         <ul :class="collapsed ? 'report-rail' : 'report-list'">
-          <li v-for="r in collapsed ? reports : filtered" :key="r.id">
+          <li v-for="{ report: r, rate, rateTone } in rows" :key="r.id">
             <RouterLink
               :to="reportPath(r.id)"
-              :title="r.name"
+              :title="[r.name, r.host || r.locustfile, formatDate(r.start_time), percent(rate)].join(' · ')"
               :class="collapsed ? 'report-rail-item' : 'report-item'"
               :aria-current="active?.id === r.id ? 'page' : undefined"
               :active-class="collapsed ? 'report-rail-item--active' : 'report-item--active'"
             >
               <span
+                v-if="collapsed"
                 class="report-ring"
-                :style="{ '--ring-passed': success(r) ?? 0, '--ring-failed': 100 - (success(r) ?? 100) }"
-                ><span>{{ percent(success(r)) }}</span></span
+                :style="{ '--ring-passed': rate ?? 0, '--ring-failed': 100 - (rate ?? 100) }"
               >
-              <span v-if="!collapsed" class="report-main">
-                <span class="report-name">{{ r.host || r.locustfile }}</span>
-                <span class="report-meta">{{ r.name }}</span>
-                <span class="report-meta"
-                  >{{ formatDate(r.start_time) }} ·
-                  {{ formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time)) }}</span
-                >
-                <span class="report-meta"
-                  >{{ r.total.num_requests.toLocaleString('ru-RU') }} запросов ·
-                  {{ r.total.total_rps.toFixed(1) }} RPS</span
-                >
+                <span>{{ percent(rate) }}</span>
               </span>
+              <template v-else>
+                <ReportStatusIcon :tone="rate == null ? 'other' : r.total.num_failures ? 'failed' : 'passed'" />
+                <span class="report-main">
+                  <span class="report-name">{{ formatDate(r.start_time) }}</span>
+                  <span class="report-meta">{{ r.host || r.locustfile }}</span>
+                  <span class="report-meta">{{ r.name }}</span>
+                  <span class="report-meta">
+                    {{ r.total.num_requests.toLocaleString('ru-RU') }} запросов · {{ r.total.total_rps.toFixed(1) }} RPS
+                  </span>
+                </span>
+                <span class="report-score">
+                  <span class="mono-strong" :class="`rate--${rateTone}`">
+                    {{ percent(rate) }}
+                  </span>
+                  <ProgressBar
+                    v-if="rate != null"
+                    class="report-bar"
+                    :value="rate"
+                    :show-value="false"
+                    :dt="progressTheme"
+                    aria-label="Доля успешных запросов"
+                  />
+                  <span class="report-meta">{{ formatDuration(Date.parse(r.end_time) - Date.parse(r.start_time)) }}</span>
+                </span>
+              </template>
             </RouterLink>
           </li>
         </ul>
@@ -229,9 +258,6 @@ const menu = computed<ToolbarMenuItem[]>(() => {
 <style scoped>
 .segmented {
   grid-template-columns: 0.6fr 1fr 1fr;
-}
-.report-ring {
-  flex-shrink: 0;
 }
 a {
   text-decoration: none;
