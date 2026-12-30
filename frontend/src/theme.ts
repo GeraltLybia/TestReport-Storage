@@ -58,6 +58,11 @@ const tags = {
   info: highlight,
   secondary: { background: 'var(--surface-2)', color: 'var(--text-2)' },
 }
+const messages = {
+  error: { ...tags.danger, borderColor: 'var(--danger-border)' },
+  warn: { ...tags.warn, borderColor: 'var(--warning-soft)' },
+  info: { ...highlight, borderColor: 'var(--accent-soft)' },
+}
 const table = { root: { borderColor: 'var(--border)' } }
 
 export default definePreset(Aura, {
@@ -68,6 +73,7 @@ export default definePreset(Aura, {
   },
   components: {
     button: { colorScheme: { light: button, dark: button } },
+    message: { colorScheme: { light: messages, dark: messages } },
     togglebutton: {
       content: { checkedShadow: 'none', sm: { padding: '0.25rem 0.45rem' } },
       colorScheme: { light: toggle, dark: toggle },

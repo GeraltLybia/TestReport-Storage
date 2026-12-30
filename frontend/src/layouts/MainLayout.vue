@@ -26,8 +26,8 @@ import AppSidebar from '../components/common/layout/AppSidebar.vue'
 
 @media (min-width: 901px) {
   .main-layout-content {
-    margin: 0.75rem 0.75rem 0.75rem 0;
-    border-radius: 1.25rem;
+    margin: var(--layout-inset) var(--layout-inset) var(--layout-inset) 0;
+    border-radius: var(--layout-radius);
     box-shadow: 0 0 0 1px var(--border), inset 0 2px 6px rgb(0 0 0 / 4%);
   }
 }

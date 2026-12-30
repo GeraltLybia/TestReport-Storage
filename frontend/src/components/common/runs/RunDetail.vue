@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Message from 'primevue/message'
 import { computed } from 'vue'
 
 import DashboardTestDetailsPanel from '../reports/dashboard/DashboardTestDetailsPanel.vue'
@@ -105,7 +106,7 @@ const meta = computed<ToolbarMeta[]>(() => {
           @retry="results.reload()"
           @open-test="testDrawer.open($event)"
         />
-        <p v-if="testDrawer.error.value" class="drawer-error" role="alert">{{ testDrawer.error.value }}</p>
+        <Message v-if="testDrawer.error.value" severity="error" size="small">{{ testDrawer.error.value }}</Message>
       </div>
     </template>
 

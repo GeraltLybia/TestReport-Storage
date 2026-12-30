@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Message from 'primevue/message'
 import SelectButton from 'primevue/selectbutton'
 import PButton from 'primevue/button'
 import { computed, ref, watch } from 'vue'
@@ -185,7 +186,7 @@ const menu = computed<ToolbarMenuItem[]>(() => {
           @open-test="testDrawer.open($event)"
           @create-bug="openBug($event)"
         />
-        <p v-if="testDrawer.error.value" class="drawer-error" role="alert">{{ testDrawer.error.value }}</p>
+        <Message v-if="testDrawer.error.value" severity="error" size="small">{{ testDrawer.error.value }}</Message>
       </div>
 
       <div v-show="activeTab === 'allure'" class="viewer-frame-wrap" role="region" aria-label="Allure-отчёт">
