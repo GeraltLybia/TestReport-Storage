@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
+import StatusTag from './StatusTag.vue'
+import PButton from 'primevue/button'
+import Menu from 'primevue/menu'
+import Popover from 'primevue/popover'
+import { computed, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 
 export type ToolbarCount = { label: string; value: number; dot?: 'passed' | 'failed' | 'broken' | 'other' }
@@ -32,50 +36,27 @@ const props = defineProps<{
 
 const slots = useSlots()
 const infoId = useId()
-const root = ref<HTMLElement | null>(null)
-const openMenu = ref<'info' | 'more' | null>(null)
+const info = ref<InstanceType<typeof Popover>>()
+const actions = ref<InstanceType<typeof Menu>>()
+const infoVisible = ref(false)
+const menuVisible = ref(false)
+const menuItems = computed(() => props.menu?.map((item) => ({ ...item, command: item.action })))
 
 const rateTone = (rate: number) => (rate < 70 ? 'failed' : rate < 90 ? 'broken' : 'ok')
 
-function toggle(menu: 'info' | 'more') {
-  openMenu.value = openMenu.value === menu ? null : menu
-}
-
 function close() {
-  openMenu.value = null
+  info.value?.hide()
+  actions.value?.hide()
 }
 
-function runItem(item: ToolbarMenuItem) {
-  close()
-  item.action()
-}
-
-function onDocumentClick(event: MouseEvent) {
-  if (openMenu.value && root.value && !root.value.contains(event.target as Node)) close()
-}
-
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') close()
-}
-
-onMounted(() => {
-  document.addEventListener('click', onDocumentClick)
-  document.addEventListener('keydown', onKeydown)
-  // Clicks inside an embedded iframe never reach the document; the window loses focus instead.
-  window.addEventListener('blur', close)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
-  document.removeEventListener('keydown', onKeydown)
-  window.removeEventListener('blur', close)
-})
-
+// Clicks inside an embedded report move focus outside the document.
+onMounted(() => window.addEventListener('blur', close))
+onBeforeUnmount(() => window.removeEventListener('blur', close))
 watch(() => props.resetKey, close)
 </script>
 
 <template>
-  <header ref="root" class="toolbar">
+  <header class="toolbar">
     <template v-if="slots.tabs">
       <slot name="tabs" />
       <span class="toolbar-divider" aria-hidden="true"></span>
@@ -85,7 +66,7 @@ watch(() => props.resetKey, close)
       <h2 v-if="dateTime" class="toolbar-title-date">{{ dateTime }}</h2>
       <h2 v-else class="toolbar-title-text">{{ title }}</h2>
       <span v-if="user" class="toolbar-title-user">{{ user }}</span>
-      <span class="status-pill" :class="`status-pill--${tone}`">{{ status }}</span>
+      <StatusTag :tone="tone">{{ status }}</StatusTag>
     </div>
 
     <div class="toolbar-summary">
@@ -100,26 +81,46 @@ watch(() => props.resetKey, close)
 
       <div class="toolbar-actions">
         <slot name="actions" />
-        <button
+        <PButton
           type="button"
+          outlined
+          size="small"
+          severity="secondary"
           class="icon-button"
           aria-label="Подробнее"
           title="Подробнее"
-          :aria-expanded="openMenu === 'info'"
+          :aria-expanded="infoVisible"
           :aria-controls="infoId"
-          @click="toggle('info')"
+          @click="info?.toggle($event)"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.5" /></svg>
-        </button>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 11v5M12 8v.5" />
+          </svg>
+        </PButton>
         <template v-if="link">
-          <RouterLink v-if="link.to" class="icon-button" :to="link.to" :aria-label="link.label" :title="link.label">
+          <PButton
+            v-if="link.to"
+            as="router-link"
+            outlined
+            size="small"
+            severity="secondary"
+            class="icon-button"
+            :to="link.to"
+            :aria-label="link.label"
+            :title="link.label"
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M14 4h6v6M20 4l-9 9" />
               <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
             </svg>
-          </RouterLink>
-          <a
+          </PButton>
+          <PButton
             v-else-if="link.href"
+            as="a"
+            outlined
+            size="small"
+            severity="secondary"
             class="icon-button"
             :href="link.href"
             target="_blank"
@@ -131,54 +132,60 @@ watch(() => props.resetKey, close)
               <path d="M14 4h6v6M20 4l-9 9" />
               <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
             </svg>
-          </a>
+          </PButton>
         </template>
-        <button
+        <PButton
           v-if="menu?.length"
           type="button"
+          outlined
+          size="small"
+          severity="secondary"
           class="icon-button"
           aria-label="Ещё действия"
           :title="menu.map((item) => item.label).join(', ')"
           aria-haspopup="menu"
-          :aria-expanded="openMenu === 'more'"
-          @click="toggle('more')"
+          :aria-expanded="menuVisible"
+          @click="actions?.toggle($event)"
         >
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.5M12 12h.5M19 12h.5" /></svg>
-        </button>
+        </PButton>
       </div>
     </div>
 
-    <div v-if="openMenu === 'info'" :id="infoId" class="toolbar-popover toolbar-info" role="dialog" aria-label="Подробнее">
-      <div v-if="counts.length" class="toolbar-counts">
-        <span v-for="count in counts" :key="count.label">
-          <i v-if="count.dot" class="legend-dot" :class="`legend-dot--${count.dot}`"></i>{{ count.label }}
-          <b>{{ count.value }}</b>
-        </span>
+    <Popover :id="infoId" ref="info" aria-label="Подробнее" @show="infoVisible = true" @hide="infoVisible = false">
+      <div class="toolbar-info">
+        <div v-if="counts.length" class="toolbar-counts">
+          <span v-for="count in counts" :key="count.label">
+            <i v-if="count.dot" class="legend-dot" :class="`legend-dot--${count.dot}`"></i>{{ count.label }}
+            <b>{{ count.value }}</b>
+          </span>
+        </div>
+        <dl class="toolbar-meta">
+          <template v-for="item in meta" :key="item.label">
+            <dt>{{ item.label }}</dt>
+            <dd :class="{ mono: item.mono }" :title="item.title">{{ item.value }}</dd>
+          </template>
+        </dl>
       </div>
-      <dl class="toolbar-meta">
-        <template v-for="item in meta" :key="item.label">
-          <dt>{{ item.label }}</dt>
-          <dd :class="{ mono: item.mono }" :title="item.title">{{ item.value }}</dd>
-        </template>
-      </dl>
-    </div>
-
-    <div v-if="openMenu === 'more' && menu?.length" class="toolbar-popover toolbar-menu" role="menu">
-      <button
-        v-for="item in menu"
-        :key="item.label"
-        type="button"
-        role="menuitem"
-        :class="{ 'toolbar-menu-danger': item.danger }"
-        @click="runItem(item)"
-      >
-        <svg v-if="item.icon === 'download'" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />
-        </svg>
-        <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
-        {{ item.label }}
-      </button>
-    </div>
+    </Popover>
+    <Menu
+      v-if="menu?.length"
+      ref="actions"
+      popup
+      :model="menuItems"
+      @show="menuVisible = true"
+      @hide="menuVisible = false"
+    >
+      <template #item="{ item, props: bindings }">
+        <a v-bind="bindings.action" class="toolbar-menu-action" :class="{ 'toolbar-menu-danger': item.danger }">
+          <svg v-if="item.icon === 'download'" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />
+          </svg>
+          <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+          {{ item.label }}
+        </a>
+      </template>
+    </Menu>
   </header>
 </template>
 

@@ -1,12 +1,11 @@
 <script setup lang="ts">
+import Message from 'primevue/message'
+import SelectButton from 'primevue/selectbutton'
+import PButton from 'primevue/button'
 import { computed, ref, watch } from 'vue'
 
 import DashboardTestDetailsPanel from './dashboard/DashboardTestDetailsPanel.vue'
-import EntityToolbar, {
-  type ToolbarCount,
-  type ToolbarMenuItem,
-  type ToolbarMeta,
-} from '../layout/EntityToolbar.vue'
+import EntityToolbar, { type ToolbarCount, type ToolbarMenuItem, type ToolbarMeta } from '../layout/EntityToolbar.vue'
 import BugCreateDialog, { type BugFiled } from '../jira/BugCreateDialog.vue'
 import BugFiledToast from '../jira/BugFiledToast.vue'
 import TestResultList from '../results/TestResultList.vue'
@@ -139,29 +138,39 @@ const menu = computed<ToolbarMenuItem[]>(() => {
         :reset-key="reportId"
       >
         <template v-if="incidentsCount" #actions>
-          <button type="button" class="bug-button" @click="openBug()">
+          <PButton type="button" outlined severity="danger" size="small" class="bug-button" @click="openBug()">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 6a4 4 0 0 1 8 0" />
               <rect x="6" y="6" width="12" height="14" rx="6" />
               <path d="M12 10v10M3 13h3M18 13h3M4 7l3 2M20 7l-3 2M4 20l3-2M20 20l-3-2" />
             </svg>
             Создать баг
-          </button>
+          </PButton>
         </template>
         <template #tabs>
-          <div class="viewer-tabs" role="tablist" aria-label="Содержимое отчёта">
-            <button type="button" role="tab" :aria-selected="activeTab === 'allure'" @click="activeTab = 'allure'">
-              Allure-отчёт
-            </button>
-            <button type="button" role="tab" :aria-selected="activeTab === 'results'" @click="activeTab = 'results'">
-              Результаты
-              <span v-if="incidentsCount" class="viewer-tab-badge">{{ incidentsCount }}</span>
-            </button>
-          </div>
+          <SelectButton
+            v-model="activeTab"
+            size="small"
+            :allow-empty="false"
+            aria-label="Содержимое отчёта"
+            :options="[
+              { label: 'Allure-отчёт', value: 'allure' },
+              { label: 'Результаты', value: 'results' },
+            ]"
+            option-label="label"
+            option-value="value"
+          >
+            <template #option="{ option }">
+              {{ option.label }}
+              <span v-if="option.value === 'results' && incidentsCount" class="segmented-count">{{
+                incidentsCount
+              }}</span>
+            </template>
+          </SelectButton>
         </template>
       </EntityToolbar>
 
-      <div v-if="activeTab === 'results'" class="viewer-results" role="tabpanel">
+      <div v-if="activeTab === 'results'" class="viewer-results" role="region" aria-label="Результаты">
         <TestResultList
           v-model:status-filter="resultsStatus"
           :items="results.items.value"
@@ -177,10 +186,10 @@ const menu = computed<ToolbarMenuItem[]>(() => {
           @open-test="testDrawer.open($event)"
           @create-bug="openBug($event)"
         />
-        <p v-if="testDrawer.error.value" class="drawer-error" role="alert">{{ testDrawer.error.value }}</p>
+        <Message v-if="testDrawer.error.value" severity="error" size="small">{{ testDrawer.error.value }}</Message>
       </div>
 
-      <div v-show="activeTab === 'allure'" class="viewer-frame-wrap" role="tabpanel">
+      <div v-show="activeTab === 'allure'" class="viewer-frame-wrap" role="region" aria-label="Allure-отчёт">
         <iframe
           v-if="viewerSrc"
           :key="viewerSrc"

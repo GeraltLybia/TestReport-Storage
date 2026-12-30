@@ -53,7 +53,6 @@ function selectRun(uuid: string) {
 
 <style scoped>
 .runs-view {
-  min-height: 100vh;
   max-width: 120rem;
   margin: 0 auto;
   padding: 1.75rem 2rem 2rem;

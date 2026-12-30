@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import Chart from 'primevue/chart'
+import type { ChartOptions } from 'chart.js'
+import { chartAxes, useChartPalette } from '../../../../composables/useChartPalette'
+import StatusTag from '../../layout/StatusTag.vue'
+import Card from 'primevue/card'
+import Message from 'primevue/message'
+import Panel from 'primevue/panel'
+import Timeline from 'primevue/timeline'
+import Drawer from 'primevue/drawer'
+import { computed } from 'vue'
 
 import { formatDate, formatShortDuration, splitTestName, statusTone } from '../../../../utils/reports'
 import type { SelectedTestDetails } from './types'
@@ -13,14 +22,14 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const closeButton = ref<HTMLButtonElement | null>(null)
-
 const title = computed(() => splitTestName(props.selectedTestDetails.name))
 const lastTone = computed(() => statusTone(props.selectedTestDetails.lastStatus))
 const passRate = computed(() => {
   const { totalRuns, incidents } = props.selectedTestDetails
   return totalRuns ? Math.round(((totalRuns - incidents) / totalRuns) * 100) : 0
 })
+
+const rateTone = computed(() => (passRate.value < 70 ? 'failed' : passRate.value < 90 ? 'broken' : 'passed'))
 
 const entries = computed(() =>
   props.selectedTestDetails.history.map((entry, index) => {
@@ -31,7 +40,7 @@ const entries = computed(() =>
       tone: statusTone(status),
       date: entry.start ? formatDate(new Date(entry.start).toISOString()) : '-',
       duration: formatShortDuration(entry.duration),
-      durationMs: entry.duration ?? 0,
+      durationMs: entry.duration ?? null,
       environment: entry.environment || 'unknown',
       message: entry.message?.split('\n').slice(0, 6).join('\n').trim() ?? '',
     }
@@ -39,90 +48,136 @@ const entries = computed(() =>
 )
 
 // History comes newest first; the chart reads left-to-right, oldest first.
-const bars = computed(() => {
-  const ordered = [...entries.value].reverse()
-  const max = Math.max(1, ...ordered.map((entry) => entry.durationMs))
-  return ordered.map((entry) => ({ ...entry, height: `${Math.max(4, (entry.durationMs / max) * 100)}%` }))
-})
-
-function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') emit('close')
-}
-
-onMounted(() => {
-  document.addEventListener('keydown', onKeydown)
-  void nextTick(() => closeButton.value?.focus())
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKeydown)
+const palette = useChartPalette()
+const bars = computed(() => [...entries.value].reverse())
+const durationData = computed(() => ({
+  labels: bars.value.map((entry) => entry.date.split(', ')[0]),
+  datasets: [
+    {
+      data: bars.value.map((entry) => entry.durationMs),
+      backgroundColor: bars.value.map((entry) => palette.value.status[entry.tone]),
+      maxBarThickness: 36,
+      borderRadius: 4,
+    },
+  ],
+}))
+const durationOptions = computed<ChartOptions<'bar'>>(() => {
+  const { x, y } = chartAxes(palette.value)
+  return {
+    maintainAspectRatio: false,
+    animation: false,
+    interaction: { mode: 'index', intersect: false },
+    scales: {
+      x,
+      y: {
+        ...y,
+        ticks: { ...y.ticks, callback: (n) => formatShortDuration(Number(n)) },
+      },
+    },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        ...palette.value.tooltip,
+        callbacks: {
+          title: (items) => bars.value[items[0]!.dataIndex]!.date,
+          label: (item) => {
+            const entry = bars.value[item.dataIndex]!
+            return entry.status + ' · ' + entry.duration
+          },
+        },
+      },
+    },
+  }
 })
 </script>
 
 <template>
-  <Teleport to="body">
-    <div class="drawer-backdrop" @click.self="emit('close')">
-      <aside class="drawer" role="dialog" aria-modal="true" :aria-label="`Детали теста ${title.method}`">
-        <header class="drawer-header">
-          <div class="drawer-header-top">
-            <span class="drawer-kicker">Детали теста</span>
-            <button ref="closeButton" type="button" class="icon-button" aria-label="Закрыть" @click="emit('close')">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-            </button>
+  <Drawer
+    visible
+    position="right"
+    header="Детали теста"
+    class="test-details"
+    role="dialog"
+    :aria-label="`Детали теста ${title.method}`"
+    @update:visible="emit('close')"
+  >
+    <Card>
+      <template #title>
+        <code>{{ title.method }}</code>
+      </template>
+      <template v-if="title.module" #subtitle>{{ title.module }}</template>
+      <template #content>
+        <dl class="test-stats">
+          <div>
+            <dt>Последний</dt>
+            <dd>
+              <StatusTag :tone="lastTone">{{ selectedTestDetails.lastStatus }}</StatusTag>
+            </dd>
           </div>
-          <span v-if="title.module" class="drawer-module">{{ title.module }}</span>
-          <h2 class="drawer-title">{{ title.method }}</h2>
-        </header>
-
-        <div class="drawer-body">
-          <div class="drawer-stats">
-            <div class="mini-stat">
-              <span>Последний</span>
-              <span class="status-pill" :class="`status-pill--${lastTone}`">{{ selectedTestDetails.lastStatus }}</span>
-            </div>
-            <div class="mini-stat">
-              <span>Pass rate</span>
-              <strong :class="`rate--${passRate < 70 ? 'failed' : passRate < 90 ? 'broken' : 'ok'}`">{{ passRate }}%</strong>
-            </div>
-            <div class="mini-stat">
-              <span>Прогонов</span>
-              <strong>{{ selectedTestDetails.totalRuns }}</strong>
-            </div>
-            <div class="mini-stat">
-              <span>Инцидентов</span>
-              <strong>{{ selectedTestDetails.incidents }}</strong>
-            </div>
+          <div>
+            <dt>Pass rate</dt>
+            <dd>
+              <StatusTag :tone="rateTone">{{ passRate }}%</StatusTag>
+            </dd>
           </div>
+          <div>
+            <dt>Прогонов</dt>
+            <dd>{{ selectedTestDetails.totalRuns }}</dd>
+          </div>
+          <div>
+            <dt>Инцидентов</dt>
+            <dd>{{ selectedTestDetails.incidents }}</dd>
+          </div>
+        </dl>
+      </template>
+    </Card>
 
-          <section v-if="bars.length" class="drawer-section" aria-label="Длительность по прогонам">
-            <h3>Длительность и статус</h3>
-            <div class="duration-chart" :style="{ gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` }">
-              <div v-for="bar in bars" :key="bar.key" class="duration-column" :title="`${bar.date} · ${bar.status}`">
-                <span class="duration-value">{{ bar.duration }}</span>
-                <span class="duration-bar" :class="`duration-bar--${bar.tone}`" :style="{ height: bar.height }"></span>
-              </div>
-            </div>
-          </section>
+    <Panel v-if="bars.length" header="Длительность и статус">
+      <Chart
+        type="bar"
+        class="duration-chart"
+        :data="durationData"
+        :options="durationOptions"
+        :canvas-props="{
+          role: 'img',
+          'aria-label': 'Длительность и статус по прогонам',
+        }"
+      />
+    </Panel>
 
-          <section class="drawer-section" aria-label="История запусков">
-            <h3>История запусков</h3>
-            <p v-if="selectedTestDetails.totalRuns > entries.length" class="drawer-hint">
-              Показаны последние {{ entries.length }} из {{ selectedTestDetails.totalRuns }}
-            </p>
-            <article v-for="entry in entries" :key="entry.key" class="history-card">
-              <div class="history-card-top">
-                <span class="status-pill" :class="`status-pill--${entry.tone}`">{{ entry.status }}</span>
-                <span class="history-date">{{ entry.date }}</span>
-                <span class="muted">{{ entry.environment }}</span>
-                <span class="history-duration">{{ entry.duration }}</span>
-              </div>
-              <pre v-if="entry.message && entry.tone !== 'passed'" class="history-message" :class="`history-message--${entry.tone}`">{{ entry.message }}</pre>
-            </article>
-          </section>
-        </div>
-      </aside>
-    </div>
-  </Teleport>
+    <Panel header="История запусков">
+      <Message v-if="!entries.length" severity="secondary" size="small">История запусков пуста</Message>
+      <Message v-else-if="selectedTestDetails.totalRuns > entries.length" severity="info" size="small">
+        Показаны последние {{ entries.length }} из {{ selectedTestDetails.totalRuns }}
+      </Message>
+      <Timeline
+        :value="entries"
+        data-key="key"
+        :pt="{ eventOpposite: { hidden: true } }"
+        :dt="{
+          event: { minHeight: '3rem' },
+          vertical: { eventContent: { padding: '0 0 1rem 0.75rem' } },
+        }"
+      >
+        <template #content="{ item }">
+          <div class="test-event">
+            <StatusTag :tone="item.tone">{{ item.status }}</StatusTag>
+            <small>{{ item.date }}</small>
+            <small>{{ item.environment }}</small>
+            <strong class="mono-strong">{{ item.duration }}</strong>
+          </div>
+          <Message
+            v-if="item.message && item.tone !== 'passed'"
+            :severity="item.tone === 'failed' ? 'error' : item.tone === 'broken' ? 'warn' : 'secondary'"
+            size="small"
+            :pt="{ root: { role: 'note', 'aria-live': 'off' } }"
+          >
+            <code>{{ item.message }}</code>
+          </Message>
+        </template>
+      </Timeline>
+    </Panel>
+  </Drawer>
 </template>
 
 <style src="../../../../assets/style/components/dashboard/TestDetailsPanel.css"></style>

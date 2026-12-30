@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import StatusTag from '../../layout/StatusTag.vue'
+import PButton from 'primevue/button'
 import { computed } from 'vue'
 
 import { splitTestName, statusTone } from '../../../../utils/reports'
@@ -32,9 +34,9 @@ const rows = computed(() =>
         <h2 class="panel-title">Самые нестабильные тесты</h2>
         <p class="panel-hint">История запусков: последний справа · нажми на тест, чтобы открыть детали</p>
       </div>
-      <button v-if="flakyCount" type="button" class="panel-link" @click="emit('openBucket', 'flaky')">
+      <PButton v-if="flakyCount" text size="small" @click="emit('openBucket', 'flaky')">
         Все {{ flakyCount }} →
-      </button>
+      </PButton>
     </header>
 
     <div class="data-table">
@@ -44,9 +46,10 @@ const rows = computed(() =>
         <span class="align-end">Pass</span>
         <span>Последний</span>
       </div>
-      <button
+      <PButton
         v-for="row in rows"
         :key="row.key"
+        unstyled
         type="button"
         class="data-table-row unstable-grid"
        
@@ -68,9 +71,9 @@ const rows = computed(() =>
         </span>
         <span class="mono-strong align-end" :class="`rate--${row.rateTone}`">{{ row.stability }}%</span>
         <span>
-          <span class="status-pill" :class="`status-pill--${row.lastTone}`">{{ row.lastStatus }}</span>
+          <StatusTag :tone="row.lastTone">{{ row.lastStatus }}</StatusTag>
         </span>
-      </button>
+      </PButton>
     </div>
   </article>
 </template>

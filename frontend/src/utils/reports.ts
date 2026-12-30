@@ -104,7 +104,7 @@ export function splitTestName(name: string) {
 }
 
 /** Maps any Allure status to one of the status keys used for colors. */
-export function statusTone(status: string | null | undefined) {
+export function statusTone(status: string | null | undefined): 'passed' | 'failed' | 'broken' | 'other' {
   const value = status?.trim().toLowerCase()
   if (value === 'passed' || value === 'failed' || value === 'broken') return value
   return 'other'

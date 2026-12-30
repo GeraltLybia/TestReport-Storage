@@ -1,20 +1,7 @@
 /* Bug creation dialog: what goes into the bug on the left, the Jira issue on the right. */
 
-.bug-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 1.5rem 2rem;
-  overflow-y: auto;
-  background: var(--scrim);
-  animation: bug-fade-in var(--dur-fast) var(--ease-apple) both;
-}
-
 .bug-dialog {
-  width: 100%;
+  width: calc(100% - 3rem);
   max-width: 85rem;
   display: flex;
   flex-direction: column;
@@ -22,7 +9,7 @@
   border-radius: 18px;
   background: var(--bg);
   box-shadow: var(--shadow-pop);
-  overflow: hidden;
+  overflow-y: auto;
   font-size: 0.875rem;
   animation: bug-in var(--dur-base) var(--ease-apple) both;
 }
@@ -153,17 +140,6 @@
   color: var(--danger);
 }
 
-.link-button {
-  margin-left: 0.5rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-strong);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
 /* tests */
 .bug-tests {
   display: flex;
@@ -252,32 +228,6 @@
   display: flex;
   gap: 0.375rem;
   margin-left: auto;
-}
-
-.bug-tool {
-  height: 1.875rem;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.625rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.bug-tool:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.bug-tool--strong {
-  color: var(--text);
-  font-weight: 600;
 }
 
 .bug-steps {
@@ -424,35 +374,6 @@
 }
 
 /* log and attachments */
-.bug-seg {
-  display: inline-flex;
-  align-self: flex-start;
-  gap: 0.2rem;
-  padding: 0.2rem;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-
-.bug-seg button {
-  height: 1.875rem;
-  padding: 0 0.75rem;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.bug-seg button[aria-pressed='true'] {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
 .bug-files {
   display: flex;
   flex-direction: column;
@@ -518,17 +439,9 @@
   font-size: 0.85rem;
 }
 
-input.bug-input:focus,
-select.bug-input:focus,
-textarea.bug-input:focus,
 .bug-input--chips:focus-within {
   border-color: var(--accent);
   outline: none;
-}
-
-.bug-input:disabled {
-  color: var(--text-3);
-  background: var(--surface-2);
 }
 
 .bug-input--static {
@@ -576,8 +489,7 @@ textarea.bug-input:focus,
   color: var(--text);
 }
 
-.bug-chip-input,
-.bug-chip-select {
+.bug-chip-input {
   flex: 1 1 5rem;
   min-width: 4rem;
   border: 0;
@@ -586,12 +498,6 @@ textarea.bug-input:focus,
   font: inherit;
   font-size: 0.82rem;
   outline: none;
-}
-
-.bug-chip-select {
-  flex: 0 1 auto;
-  color: var(--accent-strong);
-  cursor: pointer;
 }
 
 .bug-textarea {
@@ -802,46 +708,6 @@ textarea.bug-input:focus,
   order: -1;
 }
 
-.bug-btn {
-  height: 2.375rem;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 1rem;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.bug-btn:hover:not(:disabled) {
-  background: var(--surface-2);
-}
-
-.bug-btn--primary {
-  border-color: var(--btn-primary-bg);
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-}
-
-.bug-btn--primary:hover:not(:disabled) {
-  background: var(--btn-primary-hover);
-}
-
-.bug-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-@keyframes bug-fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
 @keyframes bug-in {
   from {
     opacity: 0;
@@ -850,11 +716,8 @@ textarea.bug-input:focus,
 }
 
 @media (max-width: 720px) {
-  .bug-backdrop {
-    padding: 0;
-  }
-
   .bug-dialog {
+    width: 100%;
     border-radius: 0;
   }
 
@@ -877,7 +740,6 @@ textarea.bug-input:focus,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bug-backdrop,
   .bug-dialog {
     animation: none;
   }

@@ -1,7 +1,6 @@
 /* Coverage pages: list, new measurement, REST and GraphQL results. */
 
 .cov-view {
-  min-height: 100vh;
   max-width: 120rem;
   margin: 0 auto;
   padding: 1.75rem 2rem 3rem;
@@ -82,60 +81,13 @@
   font-size: 0.85rem;
 }
 
-.cov-primary,
-.cov-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
-  padding: 0 1rem;
-  border-radius: 10px;
-  font: inherit;
-  font-size: 0.88rem;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.cov-primary {
-  border: 0;
-  background: var(--btn-primary-bg);
-  color: var(--btn-primary-text);
-}
-
-.cov-primary:hover {
-  background: var(--btn-primary-hover);
-}
-
-.cov-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.cov-primary svg {
+.cov-head .p-button svg {
   width: 1rem;
   height: 1rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
   stroke-linecap: round;
-}
-
-.cov-ghost {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 500;
-}
-
-.cov-ghost:hover {
-  background: var(--surface-2);
-}
-
-.cov-ghost:disabled {
-  opacity: 0.6;
-  cursor: progress;
 }
 
 .cov-head-actions {
@@ -145,72 +97,6 @@
 
 .cov-hosts {
   margin-top: -0.5rem;
-}
-
-.cov-link {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-strong);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.cov-input {
-  height: 2.35rem;
-  padding: 0 0.75rem;
-  border-radius: 9px;
-  border: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
-}
-
-.cov-input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
-.cov-segmented {
-  display: inline-flex;
-  align-self: flex-start;
-  gap: 0.2rem;
-  padding: 0.2rem;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-
-.cov-view > .cov-segmented {
-  border: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.cov-segmented button {
-  min-height: 2rem;
-  padding: 0 0.8rem;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.cov-segmented button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-
-.cov-count {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-3);
 }
 
 .cov-meter {
@@ -244,7 +130,7 @@
 
 .cov-list-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) 6.5rem minmax(0, 1.6fr) 5rem 13rem 2.25rem;
+  grid-template-columns: minmax(0, 2fr) 5rem minmax(6rem, 1.6fr) 4rem minmax(7rem, 2fr) 2.25rem;
   gap: 1rem;
   align-items: center;
 }
@@ -396,11 +282,6 @@
 .cov-kind-pick label:focus-within {
   outline: 2px solid var(--accent-border);
   outline-offset: 2px;
-}
-
-.cov-kind-pick input {
-  position: absolute;
-  opacity: 0;
 }
 
 .cov-kind-pick span {
@@ -1036,23 +917,8 @@
   gap: 0.35rem;
 }
 
-.cov-graph-tools button {
-  min-width: 2.1rem;
-  height: 2.1rem;
-  padding: 0 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+.cov-graph-tools .p-button {
   background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.cov-graph-fullscreen {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .cov-graph-fullscreen[aria-pressed='true'] {
@@ -1198,35 +1064,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-}
-
-.cov-type-detail-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 2rem;
-  height: 2rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.cov-type-detail-close:hover {
-  color: var(--text);
-}
-
-.cov-type-detail-close svg,
-.cov-graph-fullscreen svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .cov-type-detail-grid {

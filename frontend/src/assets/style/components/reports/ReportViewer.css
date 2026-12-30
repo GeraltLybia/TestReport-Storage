@@ -16,51 +16,6 @@ svg {
   stroke-linejoin: round;
 }
 
-.viewer-tabs {
-  display: inline-flex;
-  gap: 0.2rem;
-  padding: 0.2rem;
-  border-radius: 10px;
-  background: var(--surface-2);
-}
-
-.viewer-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2rem;
-  padding: 0 0.8rem;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-2);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 500;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.viewer-tabs button:hover {
-  color: var(--text);
-}
-
-.viewer-tabs button[aria-selected='true'] {
-  background: var(--surface);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-}
-
-.viewer-tab-badge {
-  padding: 0 0.45rem;
-  border-radius: 999px;
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-}
-
 .viewer-results {
   padding: 1rem 1.25rem;
   border-radius: var(--radius-lg);
@@ -123,35 +78,4 @@ svg {
   margin: 0;
   font-size: 0.88rem;
   color: var(--text-3);
-}
-
-.bug-button {
-  height: 2.25rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--bar-failed);
-  border-radius: 9px;
-  background: var(--danger-soft);
-  color: var(--danger);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.bug-button:hover {
-  border-color: var(--danger);
-}
-
-.bug-button svg {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
