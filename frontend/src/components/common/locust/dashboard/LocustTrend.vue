@@ -3,10 +3,10 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Chart from 'primevue/chart'
 import type { ChartOptions, Plugin } from 'chart.js'
-import type { LocustRun } from '../../api/locust'
-import { useChartPalette, chartAxes } from '../../composables/useChartPalette'
-import { formatDate } from '../../utils/reports'
-import { fmt, percent, scenarioLabel } from '../../utils/locust'
+import type { LocustRun } from '../../../../api/locust'
+import { useChartPalette, chartAxes } from '../../../../composables/useChartPalette'
+import { formatDate } from '../../../../utils/reports'
+import { fmt, percent, reportPath, scenarioLabel } from '../../../../utils/locust'
 
 const props = defineProps<{
   runs: LocustRun[]
@@ -89,7 +89,7 @@ const options = computed<ChartOptions<'line'>>(() => {
     },
     onClick: (_, hits) => {
       const point = hits[0] && points.value[hits[0].index]
-      if (point?.run.has_html) void router.push('/locust/reports/' + point.run.id)
+      if (point?.run.has_html) void router.push(reportPath(point.run.id))
     },
     scales: {
       x: { ...x, offset: true },
