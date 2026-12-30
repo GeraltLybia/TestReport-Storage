@@ -5,10 +5,16 @@
 Это независимый продукт для хранения, просмотра и анализа тестовых отчетов, сгенерированных Allure Report, включая отчеты из экосистемы [allure-framework/allure3](https://github.com/allure-framework/allure3).
 
 ## Структура проекта
-- `frontend` - приложение на Vue 3 (интерфейс управления и просмотр отчетов)
+- `frontend` - приложение на Vue 3 и PrimeVue 4 (интерфейс управления и просмотр отчетов)
 - `backend` - сервис на FastAPI (загрузка/скачивание/список/удаление отчетов, работа с history)
 - `storage` - runtime-директория для отчетов и `history.jsonl`, находится в `.gitignore`
 
+
+## Интерфейс
+
+Фронтенд использует Vue 3, TypeScript и Vite. Таблицы, фильтры и диалоги собраны на PrimeVue 4. В [настройках темы](./frontend/src/theme.ts) на основе Aura заданы общие стили компонентов для светлого и тёмного режимов. Дашборды Allure и Locust используют PrimeVue Chart с Chart.js.
+
+[Галерея интерфейса](./README.md#возможности) показывает работу сервиса на вымышленных данных.
 
 ## Backend-структура
 Внутренний backend-код для домена отчетов и history теперь лежит в пакете `app/services/reporting`.
@@ -90,6 +96,8 @@ Frontend dev server: `http://localhost:5173`
 - `GET /api/reports/{report_id}/results?status=incidents|changes|all|failed|broken|passed` - результаты тестов отчета из его Allure-данных (по умолчанию только failed и broken). Каждый результат сравнивается с предыдущим запуском теста в истории (`change`: `new_failure` / `still_failing` / `fixed` / `new_test`, `previous`), счетчики — в `changes`; `status=changes` оставляет новые падения и починенные тесты
 
 ## Отчёты Locust
+
+![Сравнение двух прогонов Locust на демо-данных](docs/screenshots/locust-comparison.png)
 
 Отправьте HTML, созданный Locust с параметром `--html report.html`, в экземпляр сервиса на нужном стенде.
 Поддерживаются автономные отчёты с JSON в `window.templateArgs` и строкой `Aggregated`.
