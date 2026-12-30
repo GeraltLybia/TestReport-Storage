@@ -1,4 +1,9 @@
-import type { Endpoint, Scenario } from '../api/locust'
+import type { Endpoint, LocustReport, Scenario } from '../api/locust'
+
+export const reportPath = (id: string) => '/locust/reports/' + id
+
+export const successRate = (r: LocustReport) =>
+  r.total.num_requests ? Math.round(10000 * (1 - r.total.num_failures / r.total.num_requests)) / 100 : null
 
 export function scenarioLabel(run: Scenario) {
   return (

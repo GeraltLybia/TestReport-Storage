@@ -1,0 +1,46 @@
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+.locust-dashboard :deep(.target) {
+  overflow-wrap: anywhere;
+  color: var(--accent-strong);
+  font: 0.92rem var(--font-mono);
+}
+.locust-dashboard :deep(.metrics-table) {
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+.locust-dashboard :deep(.metrics-table th:not(:first-child) .p-datatable-column-header-content) {
+  justify-content: flex-end;
+}
+.locust-dashboard :deep(.metrics-table td:not(:first-child)) {
+  text-align: right;
+}
+.locust-dashboard :deep(.metrics-table td:first-child) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 16rem;
+}
+.locust-dashboard :deep(a) {
+  color: var(--accent-strong);
+  text-decoration: none;
+  font-weight: 600;
+}
+.locust-dashboard :deep(a:hover) {
+  text-decoration: underline;
+}
+.locust-dashboard :deep(small) {
+  display: block;
+  color: var(--text-3);
+  margin-top: 0.25rem;
+  font-size: 0.76rem;
+}
+.locust-dashboard :deep(.worse) {
+  color: var(--danger);
+}
+.locust-dashboard :deep(.better) {
+  color: var(--success);
+}
