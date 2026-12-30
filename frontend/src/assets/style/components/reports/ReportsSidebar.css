@@ -136,7 +136,7 @@ svg {
 .report-rail-item {
   display: grid;
   place-items: center;
-  padding: 0.3rem;
+  padding: 0.125rem;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -154,8 +154,8 @@ svg {
 .report-ring {
   position: relative;
   display: block;
-  width: 44px;
-  height: 44px;
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
   background: conic-gradient(
     var(--bar-passed) 0 calc(var(--ring-passed, 0) * 1%),
@@ -171,7 +171,7 @@ svg {
 
 .report-ring span {
   position: absolute;
-  inset: 5px;
+  inset: 0.25rem;
   display: grid;
   place-items: center;
   border-radius: 50%;
